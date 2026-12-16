@@ -23,3 +23,5 @@ services:
         value: models/vision/yolov8n512.onnx
       - key: SCOUTLAB_VISION_IMGSZ
         value: "512"
+      - key: SCOUTLAB_VISION_FPS
+        value: "1"

@@ -66,7 +66,8 @@ def _pipeline():
     kwargs = {"imgsz": imgsz}
     if weights:
         kwargs["weights"] = weights
-    return VisionPipeline(C.PipelineConfig(fps=4.0, **kwargs))
+    fps = float(os.environ.get("SCOUTLAB_VISION_FPS", "1"))
+    return VisionPipeline(C.PipelineConfig(fps=fps, **kwargs))
 
 
 def probe_seconds(path: Path) -> float | None:

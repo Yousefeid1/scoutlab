@@ -11,7 +11,7 @@ DEFAULT_LANG = "ar"
 
 # الحدود الفعلية — الصفحة والسيرفر بيقروا نفس الأرقام دي، فالكلام والسلوك ما يقدروش يختلفوا
 MAX_UPLOAD_MB = 200
-MAX_UPLOAD_SECONDS = 8 * 60
+MAX_UPLOAD_SECONDS = 5 * 60   # بالقياس: 2.3 ثانية معالجة لكل ثانية فيديو على السيرفر المجاني بإطار واحد في الثانية
 LOCAL_COMMAND = "pip install -r requirements-vision.txt && python -m pitchvision.live_server"
 
 STRINGS: dict[str, dict[str, str]] = {
@@ -28,9 +28,9 @@ STRINGS: dict[str, dict[str, str]] = {
 
         "limits.head": "الحدود الحقيقية",
         "limits.demo": "العرض التجريبي: أول 16 ثانية من مباراة نيوزيلندا ضد كندا (كأس العالم للسيدات تحت 17 سنة 2018)، المقطع مرخّص CC BY-SA 4.0 ومصدره مذكور في assets/ATTRIBUTION.md، ومحلَّل بمحرك الرؤية نفسه. اللي بيتشاف: صندوق على كل لاعب والكرة وتقسيم الفريقين. اللي مش موجود: إحداثيات الملعب على التصوير ده، وبالتالي مفيش سرعة كرة ولا تمريرات ولا تسديدات — والرقم اللي على الصفحة بيقول كده.",
-        "limits.upload": "الرفع: أقصى مدة 8 دقايق، وأقصى حجم 200 ميجا، ومقطع واحد في المرة. الوقت المتوقع = مدة الفيديو × 0.9 بالقياس على السيرفر المجاني (مقطع 16 ثانية خد 15 ثانية)، يعني 8 دقايق فيديو بتاخد حوالي 7 دقايق. الملف الأطول أو الأكبر بيترفض قبل ما التحليل يبدأ، والسبب بيظهر على الصفحة.",
+        "limits.upload": "الرفع: أقصى مدة 5 دقايق، وأقصى حجم 200 ميجا، ومقطع واحد في المرة. التحليل بيمشي على إطار واحد في الثانية، والسيرفر المجاني بيعمل حوالي 2.3 ثانية معالجة لكل ثانية فيديو، يعني 5 دقايق فيديو بتاخد حوالي 11 دقيقة. نفس الأمر على جهازك أسرع بحوالي 6 مرات. الملف الأطول أو الأكبر بيترفض قبل ما التحليل يبدأ، والسبب بيظهر على الصفحة.",
         "limits.share": "مشاركة الشاشة: بتتحلّل 4 إطارات في الثانية، فالتأخير حوالي ثانيتين. لازم تفتح الصفحة على https أو localhost وتختار التاب اللي شغّال عليه الفيديو.",
-        "limits.host": "ده سيرفر مجاني بـ512 ميجا رام، والمحرك بيشتغل عليه بـONNX مش بـtorch عشان يدخل في المساحة: الذروة المقاسة 355 ميجا مع التطبيق شغال. عشان كده أداة مقاطع قصيرة، مش ماتش كامل 90 دقيقة، ومقطع واحد في المرة.",
+        "limits.host": "ده سيرفر مجاني بـ512 ميجا رام وبجزء من معالج واحد. المحرك بيشتغل عليه بـONNX مش بـtorch عشان يدخل في المساحة: الذروة المقاسة محليًا 355 ميجا مع التطبيق شغال، وعلى السيرفر المهمة خلصت من غير أي خطأ. عشان كده أداة مقاطع قصيرة، مش ماتش كامل 90 دقيقة، ومقطع واحد في المرة.",
         "limits.gpu": "كل الأرقام متقاسة على CPU، مش على كارت رسومات.",
         "limits.cold": "السيرفر المجاني بينام لما ميبقاش فيه زوار. أول رفع بعد فترة سكون بياخد حوالي دقيقة زيادة قبل ما التحليل يبدأ، وبعد كده التحليل بنفس السرعة المكتوبة فوق.",
         "limits.retention": "الفيديو اللي بترفعه مش بيتحفظ: بيتحلل، وبيتمسح هو والملف المعلَّم بعد 30 دقيقة، وأي رفع جديد بيمسح اللي قبله. مفيش صفحة بتعرض فيديوهات حد تاني.",
@@ -52,6 +52,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "stats.possession": "الاستحواذ (تقدير من مساحة الصورة): {a} {pa}% · {b} {pb}% — و{u} إطار أقرب لاعب فيه للكرة كان من غير فريق محدد. الرقم ده مش استحواذ StatsBomb، وبيتأثر بعدد اللاعبين اللي بيتصنّفوا لكل فريق.",
         "stats.possession_unavailable": "الاستحواذ: غير متاح — تصنيف الفريقين غير متوازن. الفريق الأول {a} لاعب/إطار، والتاني {b}، و{u} لاعب/إطار مالهمش لون قميص يتقرأ. النسبة مش بتنشر لأنها هتبقى صورة لتصنيف الفريقين مش للاستحواذ.",
         "stats.image_space_note": "اللي فوق كله مقاس من الصورة نفسها: مفيش إحداثيات ملعب، فمفيش تمريرات ولا تسديدات ولا مسافات بالمتر.",
+        "limits.fps": "إيه معنى إطار واحد في الثانية: اللاعبين والفريقين والكرة ونسبة الاستحواذ التقديرية بتتحسب كويس، لكن التمريرات والتسديدات محتاجة عينات أكتر بكتير فمش بتطلع في الوضع ده. الاختيار مقصود: 5 دقايق فيديو تتحلل بدل دقيقتين.",
         "stats.events_unavailable": "التمريرات والتسديدات وسرعة الكرة مش محسوبة على المقطع ده: إحداثيات الملعب مش متاحة فيه ({n} من {m} إطار). الرقم مش صفر، هو غير متاح.",
 
         "calib.ok": "إحداثيات الملعب: متاحة — السرعة والمسافات محسوبة على الملعب الحقيقي.",
@@ -110,9 +111,9 @@ STRINGS: dict[str, dict[str, str]] = {
 
         "limits.head": "The real limits",
         "limits.demo": "Demo: the first 16 seconds of New Zealand v Canada (2018 U-17 Women's World Cup), licensed CC BY-SA 4.0 with its source in assets/ATTRIBUTION.md, analysed by the engine itself. What you see: a box on every player, the ball, and the two teams split by colour. What is missing: pitch coordinates on this footage, so no ball speed, no passes, no shots, and the number on the page says so.",
-        "limits.upload": "Upload: up to 8 minutes, up to 200 MB, one clip at a time. Expected time = video length × 0.9, measured on the free server (a 16-second clip took 15 seconds), so an 8-minute clip takes about 7 minutes. A longer or bigger file is rejected before analysis starts, and the reason appears on the page.",
+        "limits.upload": "Upload: up to 5 minutes, up to 200 MB, one clip at a time. Analysis samples one frame per second, and the free server does about 2.3 seconds of work per second of video, so 5 minutes of footage takes about 11 minutes. The same command on your own machine is about 6 times faster. A longer or bigger file is rejected before analysis starts, and the reason appears on the page.",
         "limits.share": "Screen share: 4 frames per second are analysed, so the overlay trails by about 2 seconds. The page must be opened over https or on localhost, and you pick the tab playing the video.",
-        "limits.host": "This is a free 512 MB server, and the engine runs on ONNX rather than torch so it fits: measured peak 355 MB with the app running. That makes it a short-clip tool, not a 90-minute match, and one clip at a time.",
+        "limits.host": "This is a free server with 512 MB of RAM and a fraction of one CPU. The engine runs on ONNX rather than torch so it fits: measured peak 355 MB locally with the app running, and on the server the job finished with no error. That makes it a short-clip tool, not a 90-minute match, and one clip at a time.",
         "limits.gpu": "Every number was measured on a CPU, not on a graphics card.",
         "limits.cold": "The free server sleeps when nobody visits. The first upload after a quiet spell takes about a minute longer before analysis starts; after that it runs at the speed stated above.",
         "limits.retention": "The video you upload is not kept: it is analysed, then it and the annotated output are deleted after 30 minutes, and any new upload clears the previous one. There is no page that lists anyone else's videos.",
@@ -134,6 +135,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "stats.possession": "Possession (image-space estimate): {a} {pa}% · {b} {pb}% — and {u} frames where the player nearest the ball had no team. This is not StatsBomb possession, and it is affected by how many players of each team get a label.",
         "stats.possession_unavailable": "Possession: unavailable - the two teams are not labelled evenly. Team one has {a} players per frame, team two {b}, and {u} players per frame had no readable shirt colour. The share is withheld because it would describe the team classifier, not possession.",
         "stats.image_space_note": "Everything above is measured in image space: no pitch coordinates, so no passes, shots or distances in metres.",
+        "limits.fps": "What one frame per second means: players, the two teams, the ball and the estimated possession are computed properly, but passes and shots need far denser sampling and are not produced in this mode. That is a deliberate choice: five minutes of footage analysed instead of two.",
         "stats.events_unavailable": "Passes, shots and ball speed are not computed on this clip: pitch coordinates are unavailable in it ({n} of {m} frames). The number is not zero, it is unavailable.",
 
         "calib.ok": "Pitch coordinates: available — speed and distances are computed on the real pitch.",
