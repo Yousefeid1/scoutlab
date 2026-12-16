@@ -32,6 +32,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "limits.share": "مشاركة الشاشة: بتتحلّل 4 إطارات في الثانية، فالتأخير حوالي ثانيتين. لازم تفتح الصفحة على https أو localhost وتختار التاب اللي شغّال عليه الفيديو.",
         "limits.host": "السيرفر المجاني اللي التطبيق شغال عليه مش بيقدر يشغّل وحدة الفيديو: محتاجة opencv و torch، وده أكبر من 512 ميجا رام. العرض التجريبي والرفع والمشاركة كلهم بيشتغلوا على جهازك بأمر واحد، والصفحة بتقولك إمتى الزرار متاح ومش متاح.",
         "limits.gpu": "كل الأرقام متقاسة على CPU، مش على كارت رسومات.",
+        "limits.retention": "الفيديو اللي بترفعه مش بيتحفظ: بيتحلل، وبيتمسح هو والملف المعلَّم بعد 30 دقيقة، وأي رفع جديد بيمسح اللي قبله. مفيش صفحة بتعرض فيديوهات حد تاني.",
 
         "stage.empty": "اختار واحد من التلاتة فوق. أول حاجة تشتغل على جهازك هي العرض التجريبي لو حطيت المقطع في مجلد video_data.",
         "stage.still": "لقطة من التحليل على نفس المقطع: صندوق على كل لاعب، الكرة معلّمة، والفريقين متقسمين بالألوان.",
@@ -111,6 +112,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "limits.share": "Screen share: 4 frames per second are analysed, so the overlay trails by about 2 seconds. The page must be opened over https or on localhost, and you pick the tab playing the video.",
         "limits.host": "The free server this app runs on cannot run the vision module: it needs opencv and torch, which is more than 512 MB of RAM. Demo, upload and screen share all work on your machine with one command, and the page says whether each button is available rather than hiding it.",
         "limits.gpu": "Every number was measured on a CPU, not on a graphics card.",
+        "limits.retention": "The video you upload is not kept: it is analysed, then it and the annotated output are deleted after 30 minutes, and any new upload clears the previous one. There is no page that lists anyone else's videos.",
 
         "stage.empty": "Pick one of the three above. The first thing that works on your machine is the demo, once the clip is in the video_data folder.",
         "stage.still": "A frame from the analysis of that clip: a box on every player, the ball marked, and the two teams split by colour.",

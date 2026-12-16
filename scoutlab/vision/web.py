@@ -23,7 +23,8 @@ DEMO_CLIP = ASSETS / "demo_u17_nzcan.mp4"
 
 # عنوان محرك الرؤية لو شغّال على سيرفر تاني (مثلًا Hugging Face Space).
 # فاضي = نفس السيرفر، والسلوك زي ما هو.
-ENGINE_URL = os.environ.get("SCOUTLAB_VISION_URL", "").rstrip("/")      # CC BY-SA 4.0، المصدر في assets/ATTRIBUTION.md
+ENGINE_URL = os.environ.get("SCOUTLAB_VISION_URL", "").rstrip("/")
+ENGINE_KEY = os.environ.get("SCOUTLAB_VISION_KEY", "")   # سر الـSpace المشترك      # CC BY-SA 4.0، المصدر في assets/ATTRIBUTION.md
 _SESSIONS: dict[str, object] = {}
 
 
@@ -238,6 +239,8 @@ def _proxy(method: str, path: str, *, data=None, files=None, params=None):
     else:
         body = data or b""
         headers = {"Content-Type": "application/octet-stream"} if body else {}
+    if ENGINE_KEY:
+        headers["X-Scoutlab-Key"] = ENGINE_KEY
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:

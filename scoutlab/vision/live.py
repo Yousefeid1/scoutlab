@@ -10,6 +10,8 @@ available() بترجّع False والسبب، وده اللي بيخلي الز�
 from __future__ import annotations
 
 import importlib.util
+import os
+import shutil
 import threading
 import time
 import uuid
@@ -19,6 +21,7 @@ WORK = Path("/tmp/scoutlab_vision")
 WORK.mkdir(parents=True, exist_ok=True)
 
 HEAVY = ("cv2", "numpy", "ultralytics")
+RETENTION_S = int(os.environ.get("SCOUTLAB_RETENTION_MINUTES", "30")) * 60
 JOBS: dict[str, dict] = {}
 
 
@@ -51,8 +54,29 @@ def probe_seconds(path: Path) -> float | None:
         cap.release()
 
 
+def purge(retention_s: int | None = None) -> None:
+    """مفيش تخزين دائم: أي رفع جديد بيمسح اللي قبله، وأي ملف أقدم من المدة بيتمسح."""
+    if not WORK.exists():
+        WORK.mkdir(parents=True, exist_ok=True)
+        return
+    limit = RETENTION_S if retention_s is None else retention_s
+    now = time.time()
+    for p in WORK.iterdir():
+        try:
+            if p.stat().st_mtime < now - limit:
+                p.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def purge_all() -> None:
+    shutil.rmtree(WORK, ignore_errors=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+
+
 def start_job(path: Path, name: str) -> str:
-    job_id = uuid.uuid4().hex[:10]
+    purge_all()                       # الرفع الجديد بيمسح اللي قبله
+    job_id = uuid.uuid4().hex
     JOBS[job_id] = {"status": "running", "name": name, "started": time.time()}
     threading.Thread(target=_run, args=(job_id, path), daemon=True).start()
     return job_id
