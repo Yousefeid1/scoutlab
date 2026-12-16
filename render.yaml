@@ -19,3 +19,7 @@ services:
         value: /tmp/mpl
       - key: PYTHONUNBUFFERED
         value: "1"
+      - key: SCOUTLAB_VISION_WEIGHTS
+        value: models/vision/yolov8n512.onnx
+      - key: SCOUTLAB_VISION_IMGSZ
+        value: "512"

@@ -149,6 +149,7 @@ def vision_upload():
     if mb > i18n.MAX_UPLOAD_MB:
         return jsonify({"reason_key": "reject.size",
                         "detail": {"mb": round(mb), "limit": i18n.MAX_UPLOAD_MB}}), 400
+    live.purge_all()                  # الرفع الجديد بيمسح اللي قبله قبل ما يكتب
     dest = live.WORK / f"{f.filename}"
     dest.write_bytes(raw)
     seconds = live.probe_seconds(dest)

@@ -141,3 +141,7 @@ or open `https://render.com/deploy?repo=https://github.com/<you>/scoutlab`.
   data or of analysis derived from it needs a StatsBomb commercial licence.
   [ATTRIBUTION.md](ATTRIBUTION.md) has the detail, including where to put
   `assets/statsbomb-logo.png`.
+
+## Licences
+
+The code is MIT. The vision model weights in `models/vision/` are YOLOv8 under AGPL-3.0 and are not covered by that MIT grant; see [LICENSES.md](LICENSES.md).

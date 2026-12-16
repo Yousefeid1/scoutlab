@@ -11,22 +11,35 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import sys
 import shutil
 import threading
 import time
 import uuid
 from pathlib import Path
 
+ENGINE_ROOT = Path(__file__).resolve().parent / "engine"
+
+
+def _ensure_engine() -> None:
+    """المحرك مرفق جوّه الوحدة (scoutlab/vision/engine/pitchvision)."""
+    if importlib.util.find_spec("pitchvision") is not None:
+        return
+    if str(ENGINE_ROOT) not in sys.path:
+        sys.path.insert(0, str(ENGINE_ROOT))
+
+
 WORK = Path("/tmp/scoutlab_vision")
 WORK.mkdir(parents=True, exist_ok=True)
 
-HEAVY = ("cv2", "numpy", "ultralytics")
+HEAVY = ("cv2", "numpy", "onnxruntime")
 RETENTION_S = int(os.environ.get("SCOUTLAB_RETENTION_MINUTES", "30")) * 60
 JOBS: dict[str, dict] = {}
 
 
 def available() -> tuple[bool, str]:
     """هل نقدر نشغّل التحليل على الجهاز ده؟"""
+    _ensure_engine()
     missing = [m for m in HEAVY if importlib.util.find_spec(m) is None]
     if missing:
         return False, "missing: " + ", ".join(missing)
@@ -36,9 +49,24 @@ def available() -> tuple[bool, str]:
 
 
 def _pipeline():
+    """المحرك: torch افتراضيًا، أو ONNX لو SCOUTLAB_VISION_WEIGHTS بيشاور على ملف .onnx.
+
+    ONNX هو اللي بيخلي المحرك يدخل في 512 ميجا رام: torch لوحده ~470 ميجا،
+    وonnxruntime ~300 ميجا على نفس المقطع.
+    """
+    _ensure_engine()
     from pitchvision import config as C
     from pitchvision.pipeline import VisionPipeline
-    return VisionPipeline(C.PipelineConfig(fps=4.0, imgsz=512))
+    weights = os.environ.get("SCOUTLAB_VISION_WEIGHTS")
+    if not weights:
+        default_onnx = Path(__file__).resolve().parent.parent.parent / "models" / "vision" / "yolov8n512.onnx"
+        if default_onnx.exists():
+            weights = str(default_onnx)
+    imgsz = int(os.environ.get("SCOUTLAB_VISION_IMGSZ", "512"))
+    kwargs = {"imgsz": imgsz}
+    if weights:
+        kwargs["weights"] = weights
+    return VisionPipeline(C.PipelineConfig(fps=4.0, **kwargs))
 
 
 def probe_seconds(path: Path) -> float | None:
@@ -75,7 +103,7 @@ def purge_all() -> None:
 
 
 def start_job(path: Path, name: str) -> str:
-    purge_all()                       # الرفع الجديد بيمسح اللي قبله
+    purge()                           # بيمسح القديم بس، مش الملف الجديد
     job_id = uuid.uuid4().hex
     JOBS[job_id] = {"status": "running", "name": name, "started": time.time()}
     threading.Thread(target=_run, args=(job_id, path), daemon=True).start()

@@ -28,9 +28,9 @@ STRINGS: dict[str, dict[str, str]] = {
 
         "limits.head": "الحدود الحقيقية",
         "limits.demo": "العرض التجريبي: أول 16 ثانية من مباراة نيوزيلندا ضد كندا (كأس العالم للسيدات تحت 17 سنة 2018)، المقطع مرخّص CC BY-SA 4.0 ومصدره مذكور في assets/ATTRIBUTION.md، ومحلَّل بمحرك الرؤية نفسه. اللي بيتشاف: صندوق على كل لاعب والكرة وتقسيم الفريقين. اللي مش موجود: إحداثيات الملعب على التصوير ده، وبالتالي مفيش سرعة كرة ولا تمريرات ولا تسديدات — والرقم اللي على الصفحة بيقول كده.",
-        "limits.upload": "الرفع: أقصى مدة 8 دقايق، وأقصى حجم 200 ميجا. الوقت المتوقع = مدة الفيديو × 0.6 على لابتوب عادي. الملف الأطول أو الأكبر بيترفض قبل التحليل، والسبب بيظهر على الصفحة.",
+        "limits.upload": "الرفع: أقصى مدة 8 دقايق، وأقصى حجم 200 ميجا، ومقطع واحد في المرة. الوقت المتوقع = مدة الفيديو × 0.9 بالقياس على السيرفر المجاني (مقطع 16 ثانية خد 15 ثانية)، يعني 8 دقايق فيديو بتاخد حوالي 7 دقايق. الملف الأطول أو الأكبر بيترفض قبل ما التحليل يبدأ، والسبب بيظهر على الصفحة.",
         "limits.share": "مشاركة الشاشة: بتتحلّل 4 إطارات في الثانية، فالتأخير حوالي ثانيتين. لازم تفتح الصفحة على https أو localhost وتختار التاب اللي شغّال عليه الفيديو.",
-        "limits.host": "السيرفر المجاني اللي التطبيق شغال عليه مش بيقدر يشغّل وحدة الفيديو: محتاجة opencv و torch، وده أكبر من 512 ميجا رام. العرض التجريبي والرفع والمشاركة كلهم بيشتغلوا على جهازك بأمر واحد، والصفحة بتقولك إمتى الزرار متاح ومش متاح.",
+        "limits.host": "ده سيرفر مجاني بـ512 ميجا رام، والمحرك بيشتغل عليه بـONNX مش بـtorch عشان يدخل في المساحة: الذروة المقاسة 355 ميجا مع التطبيق شغال. عشان كده أداة مقاطع قصيرة، مش ماتش كامل 90 دقيقة، ومقطع واحد في المرة.",
         "limits.gpu": "كل الأرقام متقاسة على CPU، مش على كارت رسومات.",
         "limits.retention": "الفيديو اللي بترفعه مش بيتحفظ: بيتحلل، وبيتمسح هو والملف المعلَّم بعد 30 دقيقة، وأي رفع جديد بيمسح اللي قبله. مفيش صفحة بتعرض فيديوهات حد تاني.",
 
@@ -108,9 +108,9 @@ STRINGS: dict[str, dict[str, str]] = {
 
         "limits.head": "The real limits",
         "limits.demo": "Demo: the first 16 seconds of New Zealand v Canada (2018 U-17 Women's World Cup), licensed CC BY-SA 4.0 with its source in assets/ATTRIBUTION.md, analysed by the engine itself. What you see: a box on every player, the ball, and the two teams split by colour. What is missing: pitch coordinates on this footage, so no ball speed, no passes, no shots, and the number on the page says so.",
-        "limits.upload": "Upload: up to 8 minutes and up to 200 MB. Expected time = video length × 0.6 on an ordinary laptop. A longer or bigger file is rejected before analysis starts, and the reason appears on the page.",
+        "limits.upload": "Upload: up to 8 minutes, up to 200 MB, one clip at a time. Expected time = video length × 0.9, measured on the free server (a 16-second clip took 15 seconds), so an 8-minute clip takes about 7 minutes. A longer or bigger file is rejected before analysis starts, and the reason appears on the page.",
         "limits.share": "Screen share: 4 frames per second are analysed, so the overlay trails by about 2 seconds. The page must be opened over https or on localhost, and you pick the tab playing the video.",
-        "limits.host": "The free server this app runs on cannot run the vision module: it needs opencv and torch, which is more than 512 MB of RAM. Demo, upload and screen share all work on your machine with one command, and the page says whether each button is available rather than hiding it.",
+        "limits.host": "This is a free 512 MB server, and the engine runs on ONNX rather than torch so it fits: measured peak 355 MB with the app running. That makes it a short-clip tool, not a 90-minute match, and one clip at a time.",
         "limits.gpu": "Every number was measured on a CPU, not on a graphics card.",
         "limits.retention": "The video you upload is not kept: it is analysed, then it and the annotated output are deleted after 30 minutes, and any new upload clears the previous one. There is no page that lists anyone else's videos.",
 
