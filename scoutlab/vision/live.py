@@ -48,7 +48,7 @@ def available() -> tuple[bool, str]:
     return True, ""
 
 
-def _pipeline():
+def _pipeline(fps: float | None = None):
     """المحرك: torch افتراضيًا، أو ONNX لو SCOUTLAB_VISION_WEIGHTS بيشاور على ملف .onnx.
 
     ONNX هو اللي بيخلي المحرك يدخل في 512 ميجا رام: torch لوحده ~470 ميجا،
@@ -66,7 +66,8 @@ def _pipeline():
     kwargs = {"imgsz": imgsz}
     if weights:
         kwargs["weights"] = weights
-    fps = float(os.environ.get("SCOUTLAB_VISION_FPS", "1"))
+    if fps is None:
+        fps = float(os.environ.get("SCOUTLAB_VISION_FPS", "1"))
     return VisionPipeline(C.PipelineConfig(fps=fps, **kwargs))
 
 
@@ -135,10 +136,9 @@ class LiveSession:
     def __init__(self) -> None:
         import cv2  # noqa: F401
         import numpy as np  # noqa: F401
-        from pitchvision import config as C
-        from pitchvision.pipeline import VisionPipeline
-        self.cfg = C.PipelineConfig(fps=4.0, imgsz=512)
-        self.pipe = VisionPipeline(self.cfg)
+        # نفس مسار الرفع بالظبط: ONNX لو الوزن متسجّل، عشان مشاركة الشاشة متطلبش torch
+        self.pipe = _pipeline(fps=4.0)
+        self.cfg = self.pipe.cfg
         self.clock = 0.0
         self.frames = 0
 

@@ -322,6 +322,9 @@ $('v-share').onclick = () => {
 };
 
 async function startShare() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.isSecureContext) {
+    setStatus('status.share_unsupported'); stopAll(); return;
+  }
   setStatus('status.connecting');
   stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } });
   videoEl = document.createElement('video');
@@ -347,7 +350,8 @@ async function sendFrame(canvas) {
     try {
       const res = await fetch('/api/vision/frame?session=' + sessionId, { method: 'POST', body: blob });
       if (!res.ok) {
-        const d = await res.json();
+        let d = {};
+        try { d = JSON.parse(await res.text()); } catch (err) { d = {}; }
         setStatus('status.error', { msg: d.reason_key ? t(d.reason_key) : ('HTTP ' + res.status) });
         stopAll();
         return;

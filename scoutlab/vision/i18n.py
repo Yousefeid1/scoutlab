@@ -81,6 +81,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.error": "خطأ: {msg}",
         "status.lost": "التحليل اتقطع: السيرفر نام أو أعاد التشغيل فالمهمة اللي كانت شغالة اختفت. ارفع المقطع تاني والسيرفر صاحي.",
         "status.share_error": "تعذر بدء المشاركة: {msg}",
+        "status.share_unsupported": "مشاركة الشاشة محتاجة متصفح بيسجّل الشاشة (Chrome أو Edge على الكمبيوتر) وصفحة على https أو localhost. المتصفح اللي انت فاتح عليه مش بيدعمها، عشان كده مفيش حاجة بتحصل.",
 
         "why.demo_licence": "الفيديو مش في الريبو العام: حقوق البث مش بتسمح بإعادة نشره. حط الملف في video_data/<الاسم>/ وشغّل الأمر المحلي.",
         "why.local": "محتاج opencv و torch — مش متاحين على السيرفر المجاني. بيشتغلوا على جهازك بالأمر اللي تحت.",
@@ -165,6 +166,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.error": "Error: {msg}",
         "status.lost": "The analysis was cut off: the server slept or restarted, so the running job is gone. Upload the clip again while the server is awake.",
         "status.share_error": "Could not start sharing: {msg}",
+        "status.share_unsupported": "Screen share needs a browser that captures the screen (Chrome or Edge on a desktop) on a page served over https or localhost. The browser you are using does not support it, so nothing happens.",
 
         "why.demo_licence": "The video is not in the public repo: broadcast rights do not allow redistribution. Put the file in video_data/<name>/ and run the local command.",
         "why.local": "Needs opencv and torch, which the free server does not have. They run on your machine with the command below.",
