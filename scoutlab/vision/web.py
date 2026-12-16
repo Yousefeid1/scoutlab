@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from flask import Blueprint, Response, abort, jsonify, render_template, request, send_file, send_from_directory
@@ -18,6 +19,11 @@ vision_bp = Blueprint("vision", __name__)
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 DEMO_SUMMARY = ASSETS / "demo_summary.json"
+DEMO_CLIP = ASSETS / "demo_u17_nzcan.mp4"
+
+# عنوان محرك الرؤية لو شغّال على سيرفر تاني (مثلًا Hugging Face Space).
+# فاضي = نفس السيرفر، والسلوك زي ما هو.
+ENGINE_URL = os.environ.get("SCOUTLAB_VISION_URL", "").rstrip("/")      # CC BY-SA 4.0، المصدر في assets/ATTRIBUTION.md
 _SESSIONS: dict[str, object] = {}
 
 
@@ -36,27 +42,35 @@ def _status() -> dict:
             playable_key = key
             break
     heavy, why = live.available()
+    remote = bool(ENGINE_URL)
+    engine_ok = heavy or remote
+    engine_why = why if not engine_ok else ""
+    demo_ready = bool(playable_key) or DEMO_CLIP.exists()
     return {
         "controls": {
             "demo": {
-                "available": bool(playable_key),
-                "reason_key": None if playable_key else "why.demo_licence",
+                "available": demo_ready,
+                "reason_key": None if demo_ready else "why.demo_licence",
                 "key": playable_key,
+                "clip_url": ("/api/vision/demo_clip" if DEMO_CLIP.exists()
+                             else (f"/api/video/file/{playable_key}/" if playable_key else None)),
             },
             "upload": {
-                "available": heavy,
-                "reason_key": None if heavy else "why.local",
-                "detail": why,
+                "available": engine_ok,
+                "reason_key": None if engine_ok else "why.local",
+                "detail": engine_why,
             },
             "share": {
-                "available": heavy,
-                "reason_key": None if heavy else "why.local",
-                "detail": why,
+                "available": engine_ok,
+                "reason_key": None if engine_ok else "why.local",
+                "detail": engine_why,
             },
         },
         "limits": {"max_upload_mb": i18n.MAX_UPLOAD_MB,
                    "max_upload_seconds": i18n.MAX_UPLOAD_SECONDS},
         "local_command": i18n.LOCAL_COMMAND,
+        "engine_url": ENGINE_URL,
+        "engine": ("remote" if remote else ("local" if heavy else "none")),
         "video_keys": keys,
     }
 
@@ -109,8 +123,18 @@ def vision_still():
     return send_file(p, mimetype="image/jpeg")
 
 
+@vision_bp.get("/api/vision/demo_clip")
+def vision_demo_clip():
+    """مقطع محلَّل فعلاً بمحرك الرؤية على تصوير مرخّص CC BY-SA 4.0."""
+    if not DEMO_CLIP.exists():
+        abort(404)
+    return send_file(DEMO_CLIP, mimetype="video/mp4", conditional=True)
+
+
 @vision_bp.post("/api/vision/upload")
 def vision_upload():
+    if ENGINE_URL:
+        return _proxy_upload()
     ok, why = live.available()
     if not ok:
         return jsonify({"reason_key": "why.local", "detail": why}), 503
@@ -141,6 +165,8 @@ def vision_upload():
 
 @vision_bp.get("/api/vision/job/<job_id>")
 def vision_job(job_id):
+    if ENGINE_URL:
+        return _proxy("GET", f"/job/{job_id}")
     job = live.JOBS.get(job_id)
     if not job:
         return jsonify({"error": "unknown job"}), 404
@@ -152,6 +178,8 @@ def vision_job(job_id):
 
 @vision_bp.get("/api/vision/job/<job_id>/video")
 def vision_job_video(job_id):
+    if ENGINE_URL:
+        return _proxy("GET", f"/job/{job_id}/video")
     job = live.JOBS.get(job_id)
     if not job or not job.get("video"):
         abort(404)
@@ -161,6 +189,8 @@ def vision_job_video(job_id):
 @vision_bp.post("/api/vision/frame")
 def vision_frame():
     """إطار واحد من مشاركة الشاشة: بيترجع الإطار نفسه معلَّم عليه."""
+    if ENGINE_URL:
+        return _proxy_frame()
     ok, why = live.available()
     if not ok:
         return jsonify({"reason_key": "why.local", "detail": why}), 503
@@ -181,3 +211,63 @@ def vision_frame():
     if jpeg is None:
         return jsonify({"error": "encode failed"}), 500
     return Response(jpeg, mimetype="image/jpeg", headers={"X-Vision-Meta": json.dumps(out)})
+
+
+# ---------------------------------------------------------------- المحرك البعيد
+def _proxy(method: str, path: str, *, data=None, files=None, params=None):
+    """تمرير الطلب لمحرك الرؤية على سيرفر تاني (Hugging Face Space مثلًا).
+
+    بنمرر الرد زي ما هو عشان الصفحة متعرفش الفرق بين محلي وبعيد.
+    """
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    url = ENGINE_URL + path
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    if files is not None:
+        boundary = "----scoutlabvision"
+        body = b""
+        for name, (filename, content, ctype) in files.items():
+            body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"; "
+                     f"filename=\"{filename}\"\r\nContent-Type: {ctype}\r\n\r\n").encode()
+            body += content + b"\r\n"
+        body += f"--{boundary}--\r\n".encode()
+        headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+    else:
+        body = data or b""
+        headers = {"Content-Type": "application/octet-stream"} if body else {}
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            payload = resp.read()
+            ctype = resp.headers.get("Content-Type", "application/json")
+            out = Response(payload, status=resp.status, mimetype=ctype)
+            meta = resp.headers.get("X-Vision-Meta")
+            if meta:
+                out.headers["X-Vision-Meta"] = meta
+            return out
+    except urllib.error.HTTPError as exc:
+        return Response(exc.read(), status=exc.code, mimetype="application/json")
+    except Exception as exc:                       # noqa: BLE001
+        return jsonify({"reason_key": "why.remote_down", "detail": str(exc)}), 502
+
+
+def _proxy_upload():
+    f = request.files.get("file")
+    if f is None or not f.filename:
+        return jsonify({"reason_key": "reject.empty"}), 400
+    raw = f.read()
+    if not raw:
+        return jsonify({"reason_key": "reject.empty"}), 400
+    return _proxy("POST", "/upload",
+                  files={"file": (f.filename, raw, f.mimetype or "video/mp4")})
+
+
+def _proxy_frame():
+    data = request.get_data()
+    if not data:
+        return jsonify({"error": "no frame"}), 400
+    return _proxy("POST", "/frame", data=data,
+                  params={"session": request.args.get("session", "default")})

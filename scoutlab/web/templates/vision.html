@@ -80,15 +80,17 @@
       </div>
       <div class="v-card" style="margin-top:12px">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <b class="v-status" data-i18n="stats.players"></b>
+          <b class="v-status" data-i18n="stats.what"></b>
           <span class="v-status" id="v-timing"></span>
         </div>
         <div class="v-nums">
-          <div class="v-cell"><b data-i18n="stats.pass"></b><div class="v-num" id="v-pass">0</div></div>
-          <div class="v-cell"><b data-i18n="stats.shot"></b><div class="v-num" id="v-shot">0</div></div>
-          <div class="v-cell"><b data-i18n="stats.possession_change"></b><div class="v-num" id="v-poss">0</div></div>
-          <div class="v-cell"><b data-i18n="stats.ball_speed"></b><div class="v-num" id="v-speed">—</div></div>
+          <div class="v-cell"><b data-i18n="stats.frames"></b><div class="v-num" id="v-frames">—</div></div>
+          <div class="v-cell"><b data-i18n="stats.players_per_frame"></b><div class="v-num" id="v-ppf">—</div></div>
+          <div class="v-cell"><b data-i18n="stats.teams"></b><div class="v-num" id="v-teams">—</div></div>
+          <div class="v-cell"><b data-i18n="stats.ball_frames"></b><div class="v-num" id="v-ballframes">—</div></div>
         </div>
+        <p class="v-why" id="v-poss"></p>
+        <p class="v-why" id="v-events-note"></p>
         <p class="v-why" id="v-calib"></p>
       </div>
     </div>
@@ -101,6 +103,7 @@
 
 <script>
 const SUMMARY = {{ summary|tojson }};
+const ENGINE = '';
 const STATUS = {{ status|tojson }};
 const LS_KEY = 'scoutlab.lang';
 const $ = (id) => document.getElementById(id);
@@ -147,8 +150,8 @@ function addEvent(kind, tSec, conf) {
 }
 function setStage(el) { const s = $('v-stage'); s.innerHTML = ''; s.appendChild(el); }
 function reset() {
-  ['v-pass', 'v-shot', 'v-poss'].forEach((k) => { $(k).textContent = '0'; });
-  $('v-speed').textContent = '—';
+  ['v-frames', 'v-ppf', 'v-teams', 'v-ballframes'].forEach((k) => { $(k).textContent = '—'; });
+  $('v-events-note').textContent = '';
   $('v-events').innerHTML = '<div class="v-status">' + t('events.empty') + '</div>';
   setCalib(null);
 }
@@ -168,6 +171,7 @@ async function boot() {
     fetch('/api/vision/status').then((r) => r.json()),
   ]);
   TABLES = s.strings; CFG = s.default; LIMITS = s.limits; CMD = s.local_command;
+  window.ENGINE = (st.engine_url || '').replace(/\/$/, '');
   Object.assign(STATUS.controls, st.controls);
   const asked = new URLSearchParams(location.search).get('lang');
   let saved = null;
@@ -183,6 +187,7 @@ async function boot() {
   $('v-share').disabled = !STATUS.controls.share.available;
   applyLang();
   paintNumbers(SUMMARY);
+  if (new URLSearchParams(location.search).get('demo') === '1') setTimeout(() => $('v-demo').click(), 250);
   // صورة توضيحية من التحليل دايمًا موجودة، حتى لو الفيديو نفسه مش في الريبو
   const img = document.createElement('img');
   img.src = '/api/vision/still'; img.alt = t('stage.still');
@@ -190,16 +195,41 @@ async function boot() {
 }
 
 function paintNumbers(d) {
-  const counts = d.counts || {};
-  $('v-pass').textContent = counts.pass || 0;
-  $('v-shot').textContent = counts.shot || 0;
-  $('v-poss').textContent = counts.possession_change || 0;
-  const bs = d.ball_speed || {};
-  $('v-speed').textContent = bs.mean_mps ? Number(bs.mean_mps).toFixed(1) : '—';
+  if (d.frames_analysed) $('v-frames').textContent = d.frames_analysed;
+  const ppf = d.players_per_frame || {};
+  if (ppf.median) $('v-ppf').textContent = ppf.median + (ppf.min ? ` (${ppf.min}-${ppf.max})` : '');
+  const tm = d.teams || {};
+  if (tm.separated) $('v-teams').textContent = tm.separated;
+  const bl = d.ball || {};
+  if (bl.frames_reported !== undefined) {
+    $('v-ballframes').textContent = bl.frames_reported + (bl.frames_analysed ? ' / ' + bl.frames_analysed : '');
+  }
   const c = d.calibration || {};
   if (c.frames_analysed) setCalib('calib.demo', { n: c.frames_calibrated, m: c.frames_analysed });
-  if (d.timing && d.timing.ms_per_frame) {
-    $('v-timing').textContent = t('timing.demo', { ms: Math.round(d.timing.ms_per_frame) });
+  const tim = d.timing || {};
+  if (tim.ms_per_frame) $('v-timing').textContent = t('timing.demo', { ms: Math.round(tim.ms_per_frame) });
+  const ps = d.possession_share || {};
+  const pnAll = d.possession_team_names || {};
+  const pn = (pnAll[L] || pnAll || {});
+  const cov = d.team_label_coverage || {};
+  const keys = Object.keys(ps);
+  if (!keys.length && d.possession_available === false && Object.keys(cov).length) {
+    const teamKeys = Object.keys(cov).filter((k) => k !== '-1' && k !== 'other');
+    $('v-poss').textContent = t('stats.possession_unavailable', {
+      a: teamKeys[0] !== undefined ? cov[teamKeys[0]] : '—',
+      b: teamKeys[1] !== undefined ? cov[teamKeys[1]] : '—',
+      u: cov['-1'] !== undefined ? cov['-1'] : (cov.other || 0),
+    });
+  } else if (keys.length === 2) {
+    $('v-poss').textContent = t('stats.possession', {
+      a: pn[keys[0]] || ('team ' + keys[0]), pa: Math.round(ps[keys[0]] * 100),
+      b: pn[keys[1]] || ('team ' + keys[1]), pb: Math.round(ps[keys[1]] * 100),
+      u: d.unassigned_possession_frames || 0,
+    });
+  }
+  if (d.events_available === false && c.frames_analysed) {
+    $('v-events-note').textContent = t('stats.events_unavailable',
+      { n: c.frames_calibrated, m: c.frames_analysed }) + ' ' + t('stats.image_space_note');
   }
 }
 
@@ -207,11 +237,21 @@ $('v-demo').onclick = async () => {
   stopAll(); reset();
   const d = await fetch('/api/vision/demo').then((r) => r.json());
   paintNumbers(d.numbers || SUMMARY);
-  if (!d.playable) {
+  const clip = STATUS.controls.demo.clip_url;
+  if (!d.playable && !clip) {
     setStatus('status.rejected', { reason: t(d.reason_key || 'why.demo_licence') });
     return;
   }
   setStatus('status.demo');
+  if (!d.playable) {
+    // مقطع محلَّل فعلاً على تصوير مرخّص (بدون إحداثيات ملعب) — الپلاي الحقيقي على السيرفر
+    demoVideo = document.createElement('video');
+    demoVideo.controls = true; demoVideo.autoplay = true; demoVideo.muted = true;
+    demoVideo.playsInline = true; demoVideo.src = clip;
+    setStage(demoVideo);
+    demoVideo.addEventListener('ended', () => { setStatus('status.done'); stopAll(); });
+    return;
+  }
   const list = (d.events || []).slice().sort((a, b) => a.t - b.t);
   demoVideo = document.createElement('video');
   demoVideo.controls = true; demoVideo.autoplay = true; demoVideo.muted = true;
