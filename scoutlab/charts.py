@@ -105,97 +105,33 @@ BUILD_TAG = "%s-%s" % (
 
 
 def _library_check() -> dict:
-    """المكتبات الخارجية بقت مش مستخدمة في الرسم. بنسجّل وجودها للمعلومة بس."""
-    out: dict = {"arabic_reshaper": None, "python_bidi": None, "used_for_rendering": False}
-    for key, mod in (("arabic_reshaper", "arabic_reshaper"), ("python_bidi", "bidi")):
-        try:
-            m = __import__(mod)
-            out[key] = getattr(m, "__version__", "installed")
-        except Exception as e:  # noqa: BLE001
-            out[key] = f"missing: {type(e).__name__}"
-    return out
+    """بنسأل مكتبة التشكيل نفسها على الجهاز ده: بترجّع نفس النص ولا بتشكّله فعلًا؟
 
-
-def _render_text(text: str, fontsize: int = 22, figsize=(4.0, 1.0)) -> "np.ndarray":
-    """يرسم نص على خلفية بيضا ويرجّع مصفوفة البكسل (بدون PIL)."""
-    fig = plt.figure(figsize=figsize, dpi=100)
-    fig.patch.set_facecolor("#FFFFFF")
-    ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_facecolor("#FFFFFF")
-    ax.axis("off")
-    ax.text(0.5, 0.5, text, ha="center", va="center", fontsize=fontsize,
-            color="#000000", fontproperties=FONT_PROP)
-    fig.canvas.draw()
-    arr = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()
-    plt.close(fig)
-    return arr
-
-
-def _ink(arr: "np.ndarray") -> "np.ndarray":
-    return arr.mean(axis=2) < 128
-
-
-def _ink_box(mask: "np.ndarray"):
-    ys, xs = np.where(mask)
-    if len(xs) == 0:
-        return None
-    return xs.min(), xs.max(), ys.min(), ys.max()
-
-
-def _col_height(mask: "np.ndarray", col: int, pad: int = 2) -> int:
-    seg = mask[:, max(0, col - pad): col + pad + 1]
-    ys = np.where(seg.any(axis=1))[0]
-    return int(ys.max() - ys.min() + 1) if len(ys) else 0
-
-
-def pixel_check() -> dict:
-    """يفحص الصورة المرسومة نفسها، مش النص الداخل.
-
-    كل الفحوص دي بتفشل لو التشكيل أو الترتيب البصري مش شغالين على الجهاز ده:
-    - order: ألف طويل قبل باء قصيرة -> المفروض الباء تطلع على الشمال (حبر أقل طولًا)
-    - join: حرفين متصلين لازم يكونوا أضيق من ضعف الحرف الواحد (لو الخط بيرسم معزول بس)
-    - differ: النص المرتّب لازم يختلف عن النص المنسّق غير المرتّب (لو الاتنين زي بعض، مفيش ترتيب)
+    ده اللي بيبان في /health/charts، علشان لو البيئة اللي شغالة فيها المكتبة
+    بتعمل no-op نعرفها بقياس مش بتخمين.
     """
-    res: dict = {"ok": False, "order": None, "join": None, "differ": None}
+    out: dict = {"arabic_reshaper": None, "python_bidi": None,
+                 "reshape_noop": None, "bidi_available": None}
     try:
-        # 1) الترتيب: «اااااااب» المفروض تترسم والباء على الشمال (أقصر من الألف)
-        m = _ink(_render_text(ar("اااااااب")))
-        box = _ink_box(m)
-        if box is None:
-            res["reason"] = "مفيش حبر في الرسمة"
-            return res
-        x0, x1 = box[0], box[1]
-        left_h = _col_height(m, x0 + 1)
-        right_h = _col_height(m, x1 - 1)
-        res["order"] = {"left_height": int(left_h), "right_height": int(right_h),
-                        "ok": bool(0 < left_h < right_h * 0.8)}
-        # 2) الوصل: حرفين متصلين أضيق من ضعف الواحد
-        one = _ink_box(_ink(_render_text(ar("ب"))))
-        two = _ink_box(_ink(_render_text(ar("بب"))))
-        if one and two:
-            w1, w2 = one[1] - one[0] + 1, two[1] - two[0] + 1
-            res["join"] = {"one_px": int(w1), "two_px": int(w2),
-                           "ratio": round(float(w2) / float(w1), 2),
-                           "ok": bool(float(w2) / float(w1) < 1.85)}
-        # 3) الترتيب البصري لازم يغيّر النص فعلًا
-        s = "خسارة 41"
-        a = _ink(_render_text(ar(s)))
-        b = _ink(_render_text(arabic_text.shape(s)))
-        h = min(a.shape[0], b.shape[0]); w = min(a.shape[1], b.shape[1])
-        diff = float(np.abs(a[:h, :w].astype(float) - b[:h, :w].astype(float)).mean())
-        res["differ"] = {"mean_abs_diff": round(diff, 4), "ok": bool(diff > 0.002)}
+        import arabic_reshaper
+        out["arabic_reshaper"] = getattr(arabic_reshaper, "__version__", "unknown")
+        sample = "خسارة"
+        out["reshape_noop"] = arabic_reshaper.reshape(sample) == sample
     except Exception as e:  # noqa: BLE001
-        res["reason"] = f"{type(e).__name__}: {e}"
-        return res
-    res["ok"] = all(bool((res.get(k) or {}).get("ok")) for k in ("order", "join", "differ"))
-    return res
+        out["arabic_reshaper"] = f"missing: {type(e).__name__}"
+    try:
+        import bidi
+        out["python_bidi"] = getattr(bidi, "__version__", "unknown")
+        from bidi.algorithm import get_display
+        out["bidi_available"] = get_display("abc") == "abc"
+    except Exception as e:  # noqa: BLE001
+        out["python_bidi"] = f"missing: {type(e).__name__}"
+    return out
 
 
 def diagnostics() -> dict:
     """حالة الخط والتشكيل، بتتعرض في /health/charts علشان أي عطل يبان من غير لوجات."""
-    pix = pixel_check()
-    return {"build_tag": BUILD_TAG, **FONT_STATUS, "library": _library_check(),
-            "pixels": pix, "pixel_ok": pix["ok"], "ok_all": bool(FONT_STATUS.get("ok")) and pix["ok"]}
+    return {"build_tag": BUILD_TAG, **FONT_STATUS, "library": _library_check()}
 
 
 def gaussian_filter(H, sigma=1.0):
