@@ -11,7 +11,7 @@ from flask import Flask, Response, abort, jsonify, render_template, request, sen
 from markupsafe import Markup
 from markupsafe import escape as html_escape
 
-from .. import analysis, data, replay, report, video_source
+from .. import analysis, charts, data, replay, report, video_source
 from ..ml import infer as ml_infer
 from ..nlp import checker as nlp_checker
 from ..nlp import gate as nlp_gate
@@ -27,6 +27,17 @@ def create_app() -> Flask:
     @app.get("/health")
     def health():
         return "ok", 200
+
+    @app.get("/health/charts")
+    def health_charts():
+        """Chart font and shaping state, so a broken Arabic render shows up without logs."""
+        return jsonify(charts.diagnostics())
+
+    @app.get("/health/chart.png")
+    def health_chart_png():
+        """A probe chart drawn on this server: if its Arabic is unshaped, the fault is the environment."""
+        png = charts.probe_png()
+        return Response(png, mimetype="image/png", headers={"Cache-Control": "no-store"})
 
     @app.get("/")
     def index():
@@ -170,7 +181,8 @@ def create_app() -> Flask:
         before = request.args.get("before") or None
         for_team = request.args.get("for_team") or None
         match_id = request.args.get("match_id", type=int)
-        key = hashlib.sha1(repr((c, s, team, before, for_team, match_id)).encode()).hexdigest()[:16]
+        # charts build tag is part of the key: a report built with broken charts must not be served after the fix
+        key = hashlib.sha1(repr((c, s, team, before, for_team, match_id, charts.BUILD_TAG)).encode()).hexdigest()[:16]
         path = data.cache_dir() / "reports" / f"{key}.html"
         if not path.exists():
             with _LOCK:

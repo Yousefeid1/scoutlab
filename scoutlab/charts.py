@@ -2,34 +2,136 @@
 from __future__ import annotations
 
 import io
+import logging
 from pathlib import Path
 
-import arabic_reshaper
 import matplotlib
 
 PANEL, LINE, TX, DIM = "#0C1713", "#1B2C25", "#E6EFE9", "#9DB3A7"
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from bidi.algorithm import get_display
 from matplotlib import font_manager
+from matplotlib.font_manager import FontProperties
 from matplotlib.patches import Rectangle
 
+from . import arabic_text
 from .metrics import CH3, CH5
 
-FONT_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
-for f in ("NotoSansArabic-Regular.ttf", "NotoSansArabic-Bold.ttf"):
+log = logging.getLogger(__name__)
+
+# ملفات الخط بتاعة الرسومات. المسار بيتحسب من مكان الباكدج، وبنفحصه فعلًا
+# بدل ما نسيب matplotlib يختار خط تاني في صمت (ده اللي بيطلع عربي مفكك ومقلوب).
+_HERE = Path(__file__).resolve().parent
+FONT_CANDIDATES = [
+    _HERE.parent / "assets" / "fonts",          # جذر المستودع (الوضع العادي)
+    _HERE / "assets" / "fonts",                 # لو الخط اتنسخ جوه الباكدج
+    Path.cwd() / "assets" / "fonts",
+    Path.cwd().parent / "assets" / "fonts",
+]
+FONT_NAMES = ("NotoSansArabic-Regular.ttf", "NotoSansArabic-Bold.ttf")
+
+
+def _find_font_dir() -> tuple[Path | None, list[str]]:
+    tried = []
+    for d in FONT_CANDIDATES:
+        tried.append(str(d))
+        if all((d / f).exists() for f in FONT_NAMES):
+            return d, tried
+    return None, tried
+
+
+def _covers_arabic_forms(font_path: str) -> bool:
+    """هل الخط فيه أشكال العرض العربية (Presentation Forms-B)؟ من غيرها الحروف بتطلع مفككة."""
     try:
-        font_manager.fontManager.addfont(str(FONT_DIR / f))
+        from matplotlib.ft2font import FT2Font
+        face = FT2Font(font_path)
+        cmap = face.get_charmap()
+        return all(cp in cmap for cp in (0xFEA1, 0xFEDF, 0xFEE2, 0xFEFB - 6))
     except Exception:  # noqa: BLE001
-        pass
-plt.rcParams.update({"font.family": ["Noto Sans Arabic", "DejaVu Sans"], "axes.unicode_minus": False,
+        return False
+
+
+def _setup_font() -> dict:
+    d, tried = _find_font_dir()
+    status = {"font_dir": str(d) if d else None, "tried": tried, "family": None,
+              "resolved_file": None, "ok": False, "reason": None}
+    if d is None:
+        status["reason"] = "ملفات Noto Sans Arabic مش موجودة في أي مسار متوقع"
+    else:
+        for f in FONT_NAMES:
+            font_manager.fontManager.addfont(str(d / f))
+        family = FontProperties(fname=str(d / FONT_NAMES[0])).get_name()
+        resolved = font_manager.findfont(FontProperties(family=family), fallback_to_default=False)
+        status.update(family=family, resolved_file=str(resolved))
+        if Path(resolved).resolve() != (d / FONT_NAMES[0]).resolve():
+            status["name_resolution_note"] = f"حلّ الاسم لملف تاني: {resolved}"
+        if not _covers_arabic_forms(str(d / FONT_NAMES[0])):
+            status["reason"] = "الخط مفيهوش أشكال العرض العربية"
+        else:
+            status["ok"] = True
+    shaping_ok, shaping_note = arabic_text.selfcheck()
+    status["shaping_ok"] = shaping_ok
+    status["shaping_note"] = shaping_note
+    if not shaping_ok:
+        raise RuntimeError("تشكيل الحروف العربية مش شغال: " + shaping_note)
+    if not status["ok"]:
+        log.error("خط الرسومات مش مضبوط: %s (المسارات اللي اتجربت: %s)", status["reason"], ", ".join(tried))
+    if status.get("family"):
+        plt.rcParams["font.family"] = [status["family"], "DejaVu Sans"]
+    return status
+
+
+FONT_STATUS = _setup_font()
+# بنربط الخط بالملف نفسه (مش باسم العائلة) ونحطه على كل نص قبل الحفظ،
+# علشان مفيش احتمال إن matplotlib يختار خط تاني في صمت.
+FONT_PROP = None
+if FONT_STATUS.get("font_dir"):
+    FONT_PROP = FontProperties(fname=str(Path(FONT_STATUS["font_dir"]) / FONT_NAMES[0]))
+    FONT_STATUS["bound_by_file"] = str(FONT_PROP.get_file())
+plt.rcParams.update({"axes.unicode_minus": False,
     "figure.facecolor": PANEL, "axes.facecolor": PANEL, "savefig.facecolor": PANEL,
     "text.color": TX, "axes.labelcolor": TX, "xtick.color": DIM, "ytick.color": DIM,
     "axes.edgecolor": LINE, "grid.color": LINE,
                      "font.size": 9})
-_R = arabic_reshaper.ArabicReshaper({"delete_harakat": True})
 NAVY, RED, GREY, GREEN, GOLD = "#5B8DEF", "#E4556B", "#6E8A7C", "#45D6A4", "#E0B25C"
+
+# بصمة بتتغير مع أي تعديل في كود الرسومات أو الخطوط؛ بتدخل في مفتاح كاش التقارير
+# علشان تقرير قديم متولّد برسومات مكسورة مايتخدّمش بعد الإصلاح.
+BUILD_TAG = "%s-%s" % (
+    abs(hash(Path(__file__).read_text(encoding="utf-8"))),
+    abs(hash((Path(__file__).with_name("arabic_text.py").read_text(encoding="utf-8"),
+              FONT_STATUS.get("resolved_file")))))
+
+
+def _library_check() -> dict:
+    """بنسأل مكتبة التشكيل نفسها على الجهاز ده: بترجّع نفس النص ولا بتشكّله فعلًا؟
+
+    ده اللي بيبان في /health/charts، علشان لو البيئة اللي شغالة فيها المكتبة
+    بتعمل no-op نعرفها بقياس مش بتخمين.
+    """
+    out: dict = {"arabic_reshaper": None, "python_bidi": None,
+                 "reshape_noop": None, "bidi_available": None}
+    try:
+        import arabic_reshaper
+        out["arabic_reshaper"] = getattr(arabic_reshaper, "__version__", "unknown")
+        sample = "خسارة"
+        out["reshape_noop"] = arabic_reshaper.reshape(sample) == sample
+    except Exception as e:  # noqa: BLE001
+        out["arabic_reshaper"] = f"missing: {type(e).__name__}"
+    try:
+        import bidi
+        out["python_bidi"] = getattr(bidi, "__version__", "unknown")
+        from bidi.algorithm import get_display
+        out["bidi_available"] = get_display("abc") == "abc"
+    except Exception as e:  # noqa: BLE001
+        out["python_bidi"] = f"missing: {type(e).__name__}"
+    return out
+
+
+def diagnostics() -> dict:
+    """حالة الخط والتشكيل، بتتعرض في /health/charts علشان أي عطل يبان من غير لوجات."""
+    return {"build_tag": BUILD_TAG, **FONT_STATUS, "library": _library_check()}
 
 
 def gaussian_filter(H, sigma=1.0):
@@ -41,7 +143,18 @@ def gaussian_filter(H, sigma=1.0):
 
 
 def ar(s: str) -> str:
-    return get_display(_R.reshape(str(s)))
+    """نص جاهز للرسم: تشكيل داخلي (بدون مكتبات) + ترتيب بصري."""
+    return arabic_text.visual(str(s))
+
+
+def probe_png() -> bytes:
+    """رسمة تحقيق صغيرة: لو العربي فيها متصل وسليم، فخط الرسومات والتشكيل شغالين على الجهاز ده."""
+    fig, ax = plt.subplots(figsize=(6.4, 1.9))
+    ax.text(0.5, 0.74, ar("اختبار الخط: خسارة من غير تسديدة (129)"), ha="center", va="center", fontsize=13)
+    ax.text(0.5, 0.40, ar("إيه اللي سبق الضغطة؟ (trigger)"), ha="center", va="center", fontsize=11)
+    ax.text(0.5, 0.10, ar("الضغط العالي — الـ half-spaces — 12.5%"), ha="center", va="center", fontsize=10)
+    ax.axis("off")
+    return _png(fig)
 
 
 def pitch(ax, half=False, line="#2E4A40"):
@@ -59,6 +172,27 @@ def pitch(ax, half=False, line="#2E4A40"):
         ax.add_patch(Rectangle((sx, 30), 6, 20, **kw))
     ax.add_patch(plt.Circle((60, 40), 10, **kw))
     return ax
+
+
+def _bind_font(fig) -> None:
+    """يحط خط الرسومات بالملف على كل نص في الرسمة (عنوان، محور، تيك، legend، تعليق)."""
+    if FONT_PROP is None:
+        return
+    def fix(t):
+        fp = FONT_PROP.copy()
+        fp.set_size(t.get_fontsize())
+        t.set_fontproperties(fp)
+    for ax in fig.axes:
+        for t in list(ax.texts) + [ax.title, ax.xaxis.label, ax.yaxis.label]:
+            fix(t)
+        for t in ax.get_xticklabels() + ax.get_yticklabels():
+            fix(t)
+        leg = ax.get_legend()
+        if leg is not None:
+            for t in leg.get_texts():
+                fix(t)
+    for t in fig.texts:
+        fix(t)
 
 
 def _png(fig) -> bytes:
@@ -243,7 +377,7 @@ def chart_players(rows) -> bytes:
     ax.set_yticks(range(len(top)))
     ax.set_yticklabels(names, fontsize=8)
     ax.invert_yaxis()
-    ax.legend(frameon=False, fontsize=7.5)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.11), ncol=2, frameon=False, fontsize=7.5)
     ax.set_title(ar("مين بيقدّم الكرة؟"), fontsize=9)
     top2 = sorted(rows, key=lambda r: -(r.get("xa", 0) + r.get("xg", 0)))[:8]
     ax = axs[1]
@@ -253,7 +387,7 @@ def chart_players(rows) -> bytes:
     ax.set_yticks(range(len(top2)))
     ax.set_yticklabels(n2, fontsize=8)
     ax.invert_yaxis()
-    ax.legend(frameon=False, fontsize=7.5)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.11), ncol=2, frameon=False, fontsize=7.5)
     ax.set_title(ar("مين بيصنع ويسجل الخطر؟"), fontsize=9)
     for a in axs:
         for s in ("top", "right"):
