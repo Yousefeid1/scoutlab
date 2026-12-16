@@ -66,7 +66,9 @@
   <div class="v-limits">
     <b class="v-status" data-i18n="limits.head"></b>
     <p data-i18n="limits.demo"></p>
+    <p style="margin-top:14px"><b data-i18n="limits.head_upload"></b></p>
     <p data-i18n="limits.upload"></p>
+    <p style="margin-top:14px"><b data-i18n="limits.head_share"></b></p>
     <p data-i18n="limits.share"></p>
     <p data-i18n="limits.host"></p>
     <p data-i18n="limits.gpu"></p>
@@ -113,7 +115,13 @@ const LS_KEY = 'scoutlab.lang';
 const $ = (id) => document.getElementById(id);
 let L = 'ar', TABLES = {}, CFG = 'ar', LIMITS = {}, CMD = '';
 let statusKey = 'status.idle', statusVars = {}, calibKey = null, calibVars = {};
-let stream = null, timer = null, sending = false, videoEl = null, demoVideo = null, sessionId = 'v' + Date.now(), frameUrl = null;
+let stream = null, timer = null, sending = false, videoEl = null, demoVideo = null, sessionId = 'v' + Date.now(), frameUrl = null, sessionLive = false;
+function endSession() {
+  if (!sessionLive) return;
+  sessionLive = false;
+  try { fetch('/api/vision/session/' + sessionId, { method: 'DELETE', keepalive: true }); } catch (e) {}
+}
+window.addEventListener('pagehide', endSession);
 
 function t(key, vars) {
   let s = (TABLES[L] && TABLES[L][key]) || (TABLES[CFG] && TABLES[CFG][key]) || key;
@@ -161,6 +169,7 @@ function reset() {
 }
 function stopAll() {
   clearInterval(timer); timer = null;
+  endSession();
   if (stream) { stream.getTracks().forEach((tr) => tr.stop()); stream = null; }
   if (demoVideo) demoVideo.pause();
   $('v-share').disabled = !STATUS.controls.share.available;
@@ -334,6 +343,7 @@ $('v-share').onclick = () => {
 };
 
 async function startShare() {
+  sessionId = 'v' + Date.now();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.isSecureContext) {
     stopAll(); setStatus('status.share_unsupported'); return;
   }
@@ -346,6 +356,7 @@ async function startShare() {
   stream.getVideoTracks()[0].addEventListener('ended', () => stopAll());
   const canvas = document.createElement('canvas');
   $('v-share').disabled = true; $('v-demo').disabled = true; $('v-upload').disabled = true;
+  sessionLive = true;
   setStatus('status.live');
   timer = setInterval(() => sendFrame(canvas), 250);
 }

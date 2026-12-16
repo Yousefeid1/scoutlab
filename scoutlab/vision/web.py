@@ -28,6 +28,15 @@ ENGINE_KEY = os.environ.get("SCOUTLAB_VISION_KEY", "")   # سر الـSpace ال
 _SESSIONS: dict[str, object] = {}
 
 
+def _drop_stale_sessions(window_s: float = 90.0) -> None:
+    """أي مشاركة بقالها أكتر من دقيقة ونص مش بتبعت، بنقفلها: خط أنابيب واحد بس على الجهاز."""
+    import time as _t
+    now = _t.time()
+    for sid in [k for k, v in _SESSIONS.items()
+                if now - getattr(v, "last_used", 0.0) >= window_s]:
+        _SESSIONS.pop(sid, None)
+
+
 def _share_active(window_s: float = 90.0) -> bool:
     """في مشاركة شاشة بتستخدم المحرك دلوقتي؟"""
     import time as _t
@@ -222,12 +231,22 @@ def vision_frame():
         return jsonify({"error": "bad frame"}), 400
     sess = _SESSIONS.get(sid)
     if sess is None:
+        _drop_stale_sessions()
+        if _SESSIONS:
+            return jsonify({"reason_key": "busy.share2"}), 409
         sess = _SESSIONS[sid] = live.LiveSession()
     out = sess.step(frame)
     jpeg = out.pop("jpeg")
     if jpeg is None:
         return jsonify({"error": "encode failed"}), 500
     return Response(jpeg, mimetype="image/jpeg", headers={"X-Vision-Meta": json.dumps(out)})
+
+
+@vision_bp.delete("/api/vision/session/<sid>")
+def vision_session_delete(sid):
+    """قفل جلسة مشاركة: التاب اللي بيقفل أو بيوقف المشاركة بينضّف وراه."""
+    _SESSIONS.pop(sid, None)
+    return jsonify({"deleted": True})
 
 
 # ---------------------------------------------------------------- المحرك البعيد

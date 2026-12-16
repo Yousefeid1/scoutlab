@@ -27,9 +27,10 @@ STRINGS: dict[str, dict[str, str]] = {
         "ctrl.stop": "إيقاف",
 
         "limits.head": "الحدود الحقيقية",
-        "limits.demo": "العرض التجريبي: أول 16 ثانية من مباراة نيوزيلندا ضد كندا (كأس العالم للسيدات تحت 17 سنة 2018)، المقطع مرخّص CC BY-SA 4.0 ومصدره مذكور في assets/ATTRIBUTION.md، ومحلَّل بمحرك الرؤية نفسه. اللي بيتشاف: صندوق على كل لاعب والكرة وتقسيم الفريقين. اللي مش موجود: إحداثيات الملعب على التصوير ده، وبالتالي مفيش سرعة كرة ولا تمريرات ولا تسديدات — والرقم اللي على الصفحة بيقول كده.",
+        "limits.head_upload": "الرفع",
+        "limits.head_share": "مشاركة الشاشة",        "limits.demo": "العرض التجريبي: أول 16 ثانية من مباراة نيوزيلندا ضد كندا (كأس العالم للسيدات تحت 17 سنة 2018)، المقطع مرخّص CC BY-SA 4.0 ومصدره مذكور في assets/ATTRIBUTION.md، ومحلَّل بمحرك الرؤية نفسه. اللي بيتشاف: صندوق على كل لاعب والكرة وتقسيم الفريقين. اللي مش موجود: إحداثيات الملعب على التصوير ده، وبالتالي مفيش سرعة كرة ولا تمريرات ولا تسديدات — والرقم اللي على الصفحة بيقول كده.",
         "limits.upload": "الرفع: أقصى مدة 5 دقايق، وأقصى حجم 200 ميجا، ومقطع واحد في المرة. التحليل بيمشي على إطار واحد في الثانية، والسيرفر المجاني بيعمل حوالي 2.5 ثانية معالجة لكل ثانية فيديو، يعني 5 دقايق فيديو بتاخد حوالي 12 دقيقة. نفس الأمر على جهازك أسرع بحوالي 6 مرات. الملف الأطول أو الأكبر بيترفض قبل ما التحليل يبدأ، والسبب بيظهر على الصفحة.",
-        "limits.share": "مشاركة الشاشة: بتتحلّل 4 إطارات في الثانية، فالتأخير حوالي ثانيتين. لازم تفتح الصفحة على https أو localhost وتختار التاب اللي شغّال عليه الفيديو.",
+        "limits.share": "مشاركة الشاشة: على السيرفر المجاني الإطار الواحد بياخد حوالي 1.7 ثانية، يعني إطار كل ثانيتين تقريبًا، والتأخير بين ثانيتين و3.5 ثانية — الرقم ده مقاس مش تقدير. المحرك نفسه مضبوط على 4 إطارات في الثانية، بس الجهاز المجاني مش بيلحقها. سيب تاب الصفحة ظاهر جنب الماتش: لو خبيته المتصفح بيبطّأ الإرسال جدًا. لازم تفتح الصفحة على https أو localhost وتختار التاب اللي شغّال عليه الفيديو.",
         "limits.host": "ده سيرفر مجاني بـ512 ميجا رام وبجزء من معالج واحد. المحرك بيشتغل عليه بـONNX مش بـtorch عشان يدخل في المساحة: الذروة المقاسة محليًا 355 ميجا مع التطبيق شغال، وعلى السيرفر المهمة خلصت من غير أي خطأ. عشان كده أداة مقاطع قصيرة، مش ماتش كامل 90 دقيقة، ومقطع واحد في المرة.",
         "limits.gpu": "كل الأرقام متقاسة على CPU، مش على كارت رسومات.",
         "limits.cold": "السيرفر المجاني بينام لما ميبقاش فيه زوار. أول رفع بعد فترة سكون بياخد حوالي دقيقة زيادة قبل ما التحليل يبدأ، وبعد كده التحليل بنفس السرعة المكتوبة فوق.",
@@ -82,7 +83,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.lost": "التحليل اتقطع: السيرفر نام أو أعاد التشغيل فالمهمة اللي كانت شغالة اختفت. ارفع المقطع تاني والسيرفر صاحي.",
         "busy.job": "السيرفر بيحلّل مقطع دلوقتي. استنى لحد ما يخلص (الصفحة بتقولك لما يخلص) وبعد كده ارفع التاني: الجهاز المجاني ميقدرش يشغّل اتنين في نفس الوقت.",
         "busy.share": "في مشاركة شاشة شغالة دلوقتي. وقّفها الأول وبعد كده ارفع المقطع.",
-        "status.share_error": "تعذر بدء المشاركة: {msg}",
+        "busy.share2": "في مشاركة شاشة شغالة في تاب تاني. اقفلها الأول وبعد كده ابدأ مشاركة جديدة.",        "status.share_error": "تعذر بدء المشاركة: {msg}",
         "status.share_unsupported": "مشاركة الشاشة محتاجة متصفح بيسجّل الشاشة (Chrome أو Edge على الكمبيوتر) وصفحة على https أو localhost. المتصفح اللي انت فاتح عليه مش بيدعمها، عشان كده مفيش حاجة بتحصل.",
 
         "why.demo_licence": "الفيديو مش في الريبو العام: حقوق البث مش بتسمح بإعادة نشره. حط الملف في video_data/<الاسم>/ وشغّل الأمر المحلي.",
@@ -114,9 +115,10 @@ STRINGS: dict[str, dict[str, str]] = {
         "ctrl.stop": "Stop",
 
         "limits.head": "The real limits",
-        "limits.demo": "Demo: the first 16 seconds of New Zealand v Canada (2018 U-17 Women's World Cup), licensed CC BY-SA 4.0 with its source in assets/ATTRIBUTION.md, analysed by the engine itself. What you see: a box on every player, the ball, and the two teams split by colour. What is missing: pitch coordinates on this footage, so no ball speed, no passes, no shots, and the number on the page says so.",
+        "limits.head_upload": "Upload",
+        "limits.head_share": "Screen share",        "limits.demo": "Demo: the first 16 seconds of New Zealand v Canada (2018 U-17 Women's World Cup), licensed CC BY-SA 4.0 with its source in assets/ATTRIBUTION.md, analysed by the engine itself. What you see: a box on every player, the ball, and the two teams split by colour. What is missing: pitch coordinates on this footage, so no ball speed, no passes, no shots, and the number on the page says so.",
         "limits.upload": "Upload: up to 5 minutes, up to 200 MB, one clip at a time. Analysis samples one frame per second, and the free server does about 2.5 seconds of work per second of video, so 5 minutes of footage takes about 12 minutes. The same command on your own machine is about 6 times faster. A longer or bigger file is rejected before analysis starts, and the reason appears on the page.",
-        "limits.share": "Screen share: 4 frames per second are analysed, so the overlay trails by about 2 seconds. The page must be opened over https or on localhost, and you pick the tab playing the video.",
+        "limits.share": "Screen share: on the free server one frame takes about 1.7 seconds, so roughly one frame every two seconds, and the overlay trails by two to three and a half seconds. That number is measured, not estimated. The engine is set to four frames per second, but the free box cannot keep up. Keep the page tab visible beside the match: if you hide it the browser slows the sending right down. The page must be opened over https or on localhost, and you pick the tab playing the video.",
         "limits.host": "This is a free server with 512 MB of RAM and a fraction of one CPU. The engine runs on ONNX rather than torch so it fits: measured peak 355 MB locally with the app running, and on the server the job finished with no error. That makes it a short-clip tool, not a 90-minute match, and one clip at a time.",
         "limits.gpu": "Every number was measured on a CPU, not on a graphics card.",
         "limits.cold": "The free server sleeps when nobody visits. The first upload after a quiet spell takes about a minute longer before analysis starts; after that it runs at the speed stated above.",
@@ -169,7 +171,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.lost": "The analysis was cut off: the server slept or restarted, so the running job is gone. Upload the clip again while the server is awake.",
         "busy.job": "The server is analysing a clip right now. Wait until it finishes (the page tells you when), then upload the next one: the free box cannot run two at once.",
         "busy.share": "A screen share is running right now. Stop it first, then upload the clip.",
-        "status.share_error": "Could not start sharing: {msg}",
+        "busy.share2": "A screen share is already running in another tab. Close that one before starting a new share.",        "status.share_error": "Could not start sharing: {msg}",
         "status.share_unsupported": "Screen share needs a browser that captures the screen (Chrome or Edge on a desktop) on a page served over https or localhost. The browser you are using does not support it, so nothing happens.",
 
         "why.demo_licence": "The video is not in the public repo: broadcast rights do not allow redistribution. Put the file in video_data/<name>/ and run the local command.",
