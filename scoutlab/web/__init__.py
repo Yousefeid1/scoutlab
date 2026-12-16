@@ -1,6 +1,7 @@
 """طبقة الويب (Flask). رفيعة عن قصد: كل المنطق في المحرك (analysis/metrics/replay/report)."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import os
 import threading
@@ -9,6 +10,8 @@ from pathlib import Path
 from flask import Flask, Response, abort, jsonify, render_template, request, send_from_directory
 
 from .. import analysis, data, replay, report, video_source
+from ..ml import infer as ml_infer
+from ..nlp import checker as nlp_checker
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 _LOCK = threading.Lock()        # تقرير واحد في المرة علشان الذاكرة على الاستضافة المجانية
@@ -47,6 +50,68 @@ def create_app() -> Flask:
     def teams():
         c, s = int(request.args["competition"]), int(request.args["season"])
         return jsonify(sorted({t for m in data.matches(c, s) for t in data.home_away(m)}))
+
+
+    @app.get("/model")
+    def model_page():
+        """كارت الموديلات: الأرقام المقيسة على مباريات مش في التدريب + معايرة الاحتمالات."""
+        m = ml_infer.metrics()
+        models = m.get("models", {})
+        titles = {"shot_xg": "جودة التسديد (xG)", "pass_completion": "إكمال التمرير",
+                  "possession_threat": "خطر الاستحواذ", "player_role": "تصنيف الدور"}
+        cards = []
+        for key, title in titles.items():
+            mm = models.get(key)
+            if not mm:
+                continue
+            unit = "macro-F1" if key == "player_role" else "AUC"
+            rows = []
+            for split, label in (("test_temporal", "موسم لاحق (2018-2023)"),
+                                 ("test_ood", "بطولات تانية (2022-2024)")):
+                d = mm.get(split) or {}
+                score = d.get("macro_f1") if key == "player_role" else d.get("auc")
+                base = (d.get("baseline_majority") or {}).get("macro_f1") if key == "player_role" else 0.5
+                if score is None:
+                    continue
+                rows.append({"name": label, "score": round(score, 3),
+                             "baseline": round(base if base is not None else 0, 3),
+                             "n": d.get("n"), "rate": round(d.get("positive_rate") or 0, 3)})
+            extra = ""
+            if key == "shot_xg":
+                sb = (mm.get("test_temporal") or {}).get("statsbomb_xg_reference") or {}
+                if sb.get("auc"):
+                    extra = ("للمقارنة: xG بتاع StatsBomb نفسه على نفس الصفوف = "
+                             f"{sb['auc']:.3f}. إحنا في نفس المستوى، مش أحسن.")
+            if key == "player_role":
+                extra = "بيغلط أكتر بين صانع الألعاب والجناح، وده متوقع من بروفايل الأحداث وحده."
+            cards.append({"title": title, "target": mm.get("target", ""), "model": mm.get("model", ""),
+                          "n_train": mm.get("n_train"), "unit": unit, "rows": rows,
+                          "importance": (mm.get("importance") or [])[:8], "extra": extra})
+        charts = []
+        for name, title in (("calibration_shot_xg.png", "معايرة xG"),
+                            ("calibration_pass_completion.png", "معايرة إكمال التمرير")):
+            p = ml_infer.MODELS / name
+            if p.exists():
+                charts.append({"title": title,
+                               "data": base64.b64encode(p.read_bytes()).decode()})
+        nm = nlp_checker.metrics()
+        nlp = None
+        if nm:
+            t = nm.get("test", {})
+            rs = nm.get("rules_same_rows", {})
+            nlp = {"precision": t.get("precision_defective"), "recall": t.get("recall_defective"),
+                   "f1": t.get("f1_defective"), "fpr": t.get("false_positive_rate"),
+                   "rules_paren": (rs.get("recall_by_type") or {}).get("paren"),
+                   "rules_double": (rs.get("recall_by_type") or {}).get("double_word"),
+                   "note": nm.get("limitation", "")}
+        meta = m.get("meta", {})
+        stamp = (f"آخر تدريب: {meta.get('generated_at', '')} · sklearn {meta.get('sklearn', '')} · "
+                 f"البيانات: {meta.get('data_source', '')} · القاعدة: {meta.get('split_rule', '')}")
+        return render_template("model.html", cards=cards, charts=charts, nlp=nlp, meta=stamp)
+
+    @app.get("/api/model")
+    def model_json():
+        return jsonify(ml_infer.metrics())
 
     @app.get("/report")
     def report_form():

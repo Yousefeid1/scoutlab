@@ -20,6 +20,7 @@ class Scout:
     stats: dict = field(default_factory=dict)
     findings: list = field(default_factory=list)
     meta: dict = field(default_factory=dict)
+    ml: dict | None = None
 
 
 def _apath(mid: int, team: str):
@@ -120,6 +121,14 @@ def run(competition_id, season_id, team, match_ids=None, before=None, last=None)
                findings.build_findings(derived, team, st_cmp))
     sc.meta = {"competition": competition_info(competition_id, season_id), "cutoff": cutoff,
                "n_teams": len(per_team), "n_bench": len(bench)}
+    # الموديل المتعلم: بيشتغل على أحدث مباراة في العينة، ومابيكسرش التقرير لو الملفات مش موجودة
+    try:
+        from .ml import infer
+        sc.ml = infer.score_match(data.events(sample[-1]["match_id"]))
+        if sc.ml:
+            sc.ml["scored_match"] = sample[-1]
+    except Exception:  # noqa: BLE001
+        sc.ml = None
     return sc
 
 

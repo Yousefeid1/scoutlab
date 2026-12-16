@@ -1,0 +1,1261 @@
+{
+ "meta": {
+  "generated_at": "2026-12-16T17:49:26Z",
+  "commit": "751ecf2",
+  "seed": 0,
+  "python": "3.10.12",
+  "sklearn": "1.7.2",
+  "data_source": "StatsBomb open data (free, CC-BY-NC-SA)",
+  "split_rule": "by match and by season; no match appears in two splits",
+  "splits": {
+   "train": {
+    "matches": 1517,
+    "rows": {
+     "shot": 37888,
+     "pass": 1481813,
+     "action": 2651330,
+     "profile": 33154
+    },
+    "competitions": [
+     {
+      "competition": "Premier League",
+      "season": "2015/2016",
+      "matches": 380,
+      "competition_id": 2,
+      "season_id": 27
+     },
+     {
+      "competition": "Serie A",
+      "season": "2015/2016",
+      "matches": 380,
+      "competition_id": 12,
+      "season_id": 27
+     },
+     {
+      "competition": "La Liga",
+      "season": "2015/2016",
+      "matches": 380,
+      "competition_id": 11,
+      "season_id": 27
+     },
+     {
+      "competition": "Ligue 1",
+      "season": "2015/2016",
+      "matches": 377,
+      "competition_id": 7,
+      "season_id": 27
+     }
+    ]
+   },
+   "valid": {
+    "matches": 70,
+    "rows": {
+     "shot": 1853,
+     "pass": 73484,
+     "action": 136783,
+     "profile": 1540
+    },
+    "competitions": [
+     {
+      "competition": "La Liga",
+      "season": "2016/2017",
+      "matches": 34,
+      "competition_id": 11,
+      "season_id": 2
+     },
+     {
+      "competition": "La Liga",
+      "season": "2017/2018",
+      "matches": 36,
+      "competition_id": 11,
+      "season_id": 1
+     }
+    ]
+   },
+   "test_temporal": {
+    "matches": 160,
+    "rows": {
+     "shot": 4010,
+     "pass": 180817,
+     "action": 336852,
+     "profile": 3509
+    },
+    "competitions": [
+     {
+      "competition": "La Liga",
+      "season": "2018/2019",
+      "matches": 34,
+      "competition_id": 11,
+      "season_id": 4
+     },
+     {
+      "competition": "La Liga",
+      "season": "2019/2020",
+      "matches": 33,
+      "competition_id": 11,
+      "season_id": 42
+     },
+     {
+      "competition": "La Liga",
+      "season": "2020/2021",
+      "matches": 35,
+      "competition_id": 11,
+      "season_id": 90
+     },
+     {
+      "competition": "Ligue 1",
+      "season": "2021/2022",
+      "matches": 26,
+      "competition_id": 7,
+      "season_id": 108
+     },
+     {
+      "competition": "Ligue 1",
+      "season": "2022/2023",
+      "matches": 32,
+      "competition_id": 7,
+      "season_id": 235
+     }
+    ]
+   },
+   "test_ood": {
+    "matches": 231,
+    "rows": {
+     "shot": 5756,
+     "pass": 226605,
+     "action": 412769,
+     "profile": 5082
+    },
+    "competitions": [
+     {
+      "competition": "FIFA World Cup",
+      "season": "2022",
+      "matches": 64,
+      "competition_id": 43,
+      "season_id": 106
+     },
+     {
+      "competition": "UEFA Euro",
+      "season": "2024",
+      "matches": 51,
+      "competition_id": 55,
+      "season_id": 282
+     },
+     {
+      "competition": "African Cup of Nations",
+      "season": "2023",
+      "matches": 52,
+      "competition_id": 1267,
+      "season_id": 107
+     },
+     {
+      "competition": "Women's World Cup",
+      "season": "2023",
+      "matches": 64,
+      "competition_id": 72,
+      "season_id": 107
+     }
+    ]
+   }
+  },
+  "caps": {
+   "pass_rows": 500000,
+   "action_rows": 500000
+  }
+ },
+ "models": {
+  "shot_xg": {
+   "n_train": 0,
+   "valid": {
+    "n": 1853,
+    "positives": 247,
+    "positive_rate": 0.1332973556395035,
+    "auc": 0.8231442313994585,
+    "log_loss": 0.300960468793575,
+    "brier": 0.08888627474321432,
+    "mean_prediction": 0.11952389646664732,
+    "ece": 0.01599654571972502,
+    "auc_ci95": [
+     0.7939120271317394,
+     0.8473290374475393
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.1332973556395035,
+     "auc": 0.5,
+     "log_loss": 0.39260711850075,
+     "brier": 0.11552917061901923,
+     "accuracy": 0.8667026443604965
+    },
+    "baseline_distance_angle": {
+     "n": 1853,
+     "positives": 247,
+     "positive_rate": 0.1332973556395035,
+     "auc": 0.7445245814027356,
+     "log_loss": 0.34917936421211415,
+     "brier": 0.10461133584031775,
+     "mean_prediction": 0.10632081234017861,
+     "ece": 0.02697654329932488
+    },
+    "statsbomb_xg_reference": {
+     "auc": 0.8211300235453084,
+     "log_loss": 0.30701192570901165,
+     "n": 1853,
+     "note": "StatsBomb's own xG on the same rows, as an external reference only. It was never a feature and never a label of this model."
+    },
+    "reliability": {
+     "predicted": [
+      0.04019536899362216,
+      0.13922127898659237,
+      0.2501786274306574,
+      0.3384810042649973,
+      0.441685088330055,
+      0.5399965626479035,
+      0.6568129016803014,
+      0.7538345501974005,
+      0.8219830220768334,
+      0.9102819498081383
+     ],
+     "observed": [
+      0.050156739811912224,
+      0.1810344827586207,
+      0.2462686567164179,
+      0.3625,
+      0.4230769230769231,
+      0.5714285714285714,
+      0.6,
+      0.8235294117647058,
+      0.8695652173913043,
+      1.0
+     ],
+     "n": [
+      1276,
+      232,
+      134,
+      80,
+      52,
+      28,
+      10,
+      17,
+      23,
+      1
+     ]
+    }
+   },
+   "test_temporal": {
+    "n": 4010,
+    "positives": 511,
+    "positive_rate": 0.12743142144638403,
+    "auc": 0.8144515989751614,
+    "log_loss": 0.2977779420022139,
+    "brier": 0.08685293804908871,
+    "mean_prediction": 0.11996964153976869,
+    "ece": 0.016588436944400067,
+    "auc_ci95": [
+     0.7852488100204298,
+     0.8342960646061459
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.12743142144638403,
+     "auc": 0.5,
+     "log_loss": 0.38147461222364887,
+     "brier": 0.11119265427453809,
+     "accuracy": 0.8725685785536159
+    },
+    "baseline_distance_angle": {
+     "n": 4010,
+     "positives": 511,
+     "positive_rate": 0.12743142144638403,
+     "auc": 0.7305388903399294,
+     "log_loss": 0.34476493471638436,
+     "brier": 0.10219581374190644,
+     "mean_prediction": 0.10663428872259419,
+     "ece": 0.02860170176575605
+    },
+    "statsbomb_xg_reference": {
+     "auc": 0.8151168715243774,
+     "log_loss": 0.2975807250789416,
+     "n": 4010,
+     "note": "StatsBomb's own xG on the same rows, as an external reference only. It was never a feature and never a label of this model."
+    },
+    "reliability": {
+     "predicted": [
+      0.03965305443996075,
+      0.14132667889407308,
+      0.24695448503661108,
+      0.34533452852143454,
+      0.4417700134371513,
+      0.5437826869274888,
+      0.6480160053700919,
+      0.749349947516171,
+      0.8316486319320772
+     ],
+     "observed": [
+      0.052821997105643996,
+      0.1553030303030303,
+      0.2283464566929134,
+      0.31843575418994413,
+      0.39090909090909093,
+      0.6382978723404256,
+      0.5862068965517241,
+      0.7222222222222222,
+      0.8253968253968254
+     ],
+     "n": [
+      2764,
+      528,
+      254,
+      179,
+      110,
+      47,
+      29,
+      36,
+      63
+     ]
+    }
+   },
+   "importance": [
+    {
+     "feature": "angle",
+     "drop_in_score": 0.06176
+    },
+    {
+     "feature": "ff_gk_dist",
+     "drop_in_score": 0.04256
+    },
+    {
+     "feature": "ff_def_cone",
+     "drop_in_score": 0.01834
+    },
+    {
+     "feature": "ff_nearest_def",
+     "drop_in_score": 0.01623
+    },
+    {
+     "feature": "body_part",
+     "drop_in_score": 0.01171
+    },
+    {
+     "feature": "deflected",
+     "drop_in_score": 0.00943
+    },
+    {
+     "feature": "ff_gk_off_line",
+     "drop_in_score": 0.00464
+    },
+    {
+     "feature": "ff_gk_angle",
+     "drop_in_score": 0.00421
+    },
+    {
+     "feature": "poss_time",
+     "drop_in_score": 0.00399
+    },
+    {
+     "feature": "centrality",
+     "drop_in_score": 0.00362
+    },
+    {
+     "feature": "assist_type",
+     "drop_in_score": 0.00241
+    },
+    {
+     "feature": "technique",
+     "drop_in_score": 0.00193
+    }
+   ],
+   "features": [
+    "x",
+    "y",
+    "dist",
+    "angle",
+    "centrality",
+    "first_time",
+    "under_pressure",
+    "open_goal",
+    "deflected",
+    "poss_time",
+    "poss_passes",
+    "ff_def_count",
+    "ff_def_cone",
+    "ff_def_near5",
+    "ff_def_in_box",
+    "ff_nearest_def",
+    "ff_team_in_box",
+    "ff_gk_off_line",
+    "ff_gk_dist",
+    "ff_gk_angle",
+    "body_part",
+    "technique",
+    "shot_type",
+    "play_pattern",
+    "assist_type"
+   ],
+   "test_ood": {
+    "n": 5756,
+    "positives": 664,
+    "positive_rate": 0.11535788742182071,
+    "auc": 0.8556174817100294,
+    "log_loss": 0.24489892127956905,
+    "brier": 0.06864548286719221,
+    "mean_prediction": 0.12077487419498002,
+    "ece": 0.00782523542295801,
+    "auc_ci95": [
+     0.838804802125445,
+     0.8715742943046041
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.11535788742182071,
+     "auc": 0.5,
+     "log_loss": 0.3575727146491714,
+     "brier": 0.10205044523139524,
+     "accuracy": 0.8846421125781793
+    },
+    "baseline_distance_angle": {
+     "n": 5756,
+     "positives": 664,
+     "positive_rate": 0.11535788742182071,
+     "auc": 0.7421071264634342,
+     "log_loss": 0.3205503052408741,
+     "brier": 0.09461348408527151,
+     "mean_prediction": 0.11319393401530069,
+     "ece": 0.03503328032193689
+    },
+    "statsbomb_xg_reference": {
+     "auc": 0.8421370576571803,
+     "log_loss": 0.25915573314797113,
+     "n": 5756,
+     "note": "StatsBomb's own xG on the same rows, as an external reference only. It was never a feature and never a label of this model."
+    },
+    "reliability": {
+     "predicted": [
+      0.03682141082888763,
+      0.1415636729123471,
+      0.2432657687594341,
+      0.34393176433130995,
+      0.4409462275012313,
+      0.5488078591436102,
+      0.6366005137080301,
+      0.7542455853596638,
+      0.8261957815898886,
+      0.9088371248469608
+     ],
+     "observed": [
+      0.03707293433486794,
+      0.12809315866084425,
+      0.1762820512820513,
+      0.3684210526315789,
+      0.4065934065934066,
+      0.5423728813559322,
+      0.5357142857142857,
+      0.7,
+      0.8311688311688312,
+      1.0
+     ],
+     "n": [
+      4127,
+      687,
+      312,
+      190,
+      91,
+      59,
+      28,
+      30,
+      231,
+      1
+     ]
+    }
+   },
+   "model": "HistGradientBoosting",
+   "target": "goal / no goal for a shot"
+  },
+  "pass_completion": {
+   "n_train": 500000,
+   "valid": {
+    "n": 73484,
+    "positives": 60773,
+    "positive_rate": 0.8270235697566817,
+    "auc": 0.9240684450658947,
+    "log_loss": 0.2484621337380803,
+    "brier": 0.07547081732840404,
+    "mean_prediction": 0.8194299562627821,
+    "ece": 0.009058959136854929,
+    "auc_ci95": [
+     0.9217202489091993,
+     0.9264811148418067
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.8270235697566817,
+     "auc": 0.5,
+     "log_loss": 0.4605744732147935,
+     "brier": 0.1430555848235967,
+     "accuracy": 0.8270235697566817
+    },
+    "baseline_length_distance": {
+     "n": 73484,
+     "positives": 60773,
+     "positive_rate": 0.8270235697566817,
+     "auc": 0.6369351662855521,
+     "log_loss": 0.4459655044590344,
+     "brier": 0.13702815575270627,
+     "mean_prediction": 0.7750845491750107,
+     "ece": 0.06138134975025325
+    },
+    "accuracy_at_0.5": 0.8951064177235861,
+    "reliability": {
+     "predicted": [
+      0.045051796849299525,
+      0.15594325352678534,
+      0.2510840310108996,
+      0.34766349800601976,
+      0.45008397480391327,
+      0.5501006944509139,
+      0.6523891440910228,
+      0.7541215546235892,
+      0.8567422782436359,
+      0.9730748965223903
+     ],
+     "observed": [
+      0.02679169457468185,
+      0.1423290203327172,
+      0.24958067762495806,
+      0.36726893676164,
+      0.4645507007419621,
+      0.5686704695041684,
+      0.6759776536312849,
+      0.7809894385769872,
+      0.8719733217340873,
+      0.9777151037326667
+     ],
+     "n": [
+      1493,
+      1623,
+      2981,
+      2878,
+      2426,
+      2279,
+      2506,
+      3598,
+      6897,
+      46803
+     ]
+    }
+   },
+   "test_temporal": {
+    "n": 180817,
+    "positives": 155541,
+    "positive_rate": 0.8602122588030993,
+    "auc": 0.9300476565680129,
+    "log_loss": 0.21433664464368732,
+    "brier": 0.0634264668582183,
+    "mean_prediction": 0.8428443696887321,
+    "ece": 0.017478495321315426,
+    "auc_ci95": [
+     0.9282603660139093,
+     0.9317521834800051
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.8602122588030993,
+     "auc": 0.5,
+     "log_loss": 0.4045779866086199,
+     "brier": 0.12024712860796902,
+     "accuracy": 0.8602122588030993
+    },
+    "baseline_length_distance": {
+     "n": 180817,
+     "positives": 155541,
+     "positive_rate": 0.8602122588030993,
+     "auc": 0.6357199390130215,
+     "log_loss": 0.4022812422681731,
+     "brier": 0.11864376709099204,
+     "mean_prediction": 0.7857856419177808,
+     "ece": 0.08253510062705159
+    },
+    "accuracy_at_0.5": 0.9132382464038227,
+    "reliability": {
+     "predicted": [
+      0.0423867777127832,
+      0.15583004937413422,
+      0.2505453752981113,
+      0.34708429687619385,
+      0.44969665185924285,
+      0.5497467132604381,
+      0.6527180727757679,
+      0.7542937211863627,
+      0.857545093009182,
+      0.9725814286279694
+     ],
+     "observed": [
+      0.04123989218328841,
+      0.15412079738173162,
+      0.2748668613640268,
+      0.38475905864774,
+      0.49957680914092256,
+      0.6008938547486034,
+      0.7064448269267546,
+      0.7957772564514137,
+      0.8917109073359073,
+      0.9819707449824243
+     ],
+     "n": [
+      3710,
+      3361,
+      5821,
+      5354,
+      4726,
+      4475,
+      5229,
+      8099,
+      16576,
+      123466
+     ]
+    }
+   },
+   "importance": [
+    {
+     "feature": "end_dist_goal",
+     "drop_in_score": 0.04991
+    },
+    {
+     "feature": "height",
+     "drop_in_score": 0.0434
+    },
+    {
+     "feature": "dx",
+     "drop_in_score": 0.03281
+    },
+    {
+     "feature": "length",
+     "drop_in_score": 0.03209
+    },
+    {
+     "feature": "end_y",
+     "drop_in_score": 0.02165
+    },
+    {
+     "feature": "under_pressure",
+     "drop_in_score": 0.00714
+    },
+    {
+     "feature": "pass_type",
+     "drop_in_score": 0.00657
+    },
+    {
+     "feature": "poss_passes",
+     "drop_in_score": 0.00621
+    },
+    {
+     "feature": "poss_time",
+     "drop_in_score": 0.00614
+    },
+    {
+     "feature": "end_x",
+     "drop_in_score": 0.0036
+    },
+    {
+     "feature": "angle_deg",
+     "drop_in_score": 0.00352
+    },
+    {
+     "feature": "play_pattern",
+     "drop_in_score": 0.0029
+    }
+   ],
+   "features": [
+    "x",
+    "y",
+    "end_x",
+    "end_y",
+    "length",
+    "angle_deg",
+    "dx",
+    "dy",
+    "start_dist_goal",
+    "end_dist_goal",
+    "progressive",
+    "into_box",
+    "under_pressure",
+    "is_cross",
+    "poss_time",
+    "poss_passes",
+    "ff_nearest_def",
+    "ff_def_near5",
+    "height",
+    "body_part",
+    "pass_type",
+    "technique",
+    "play_pattern"
+   ],
+   "test_ood": {
+    "n": 226605,
+    "positives": 181427,
+    "positive_rate": 0.80063105403676,
+    "auc": 0.9346005320548537,
+    "log_loss": 0.2504860787030262,
+    "brier": 0.07727270973266341,
+    "mean_prediction": 0.7960575931174307,
+    "ece": 0.0050908184964036755,
+    "auc_ci95": [
+     0.9334253995449641,
+     0.9359046298373234
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.80063105403676,
+     "auc": 0.5,
+     "log_loss": 0.4995263514358862,
+     "brier": 0.1596209693487467,
+     "accuracy": 0.80063105403676
+    },
+    "baseline_length_distance": {
+     "n": 226605,
+     "positives": 181427,
+     "positive_rate": 0.80063105403676,
+     "auc": 0.6482849074051271,
+     "log_loss": 0.46920204058169634,
+     "brier": 0.14659177793824743,
+     "mean_prediction": 0.7755584851429972,
+     "ece": 0.051220558849392
+    },
+    "accuracy_at_0.5": 0.8910527128704133,
+    "reliability": {
+     "predicted": [
+      0.04079836434622578,
+      0.1557693620952558,
+      0.25116448303355193,
+      0.3467721140750912,
+      0.44866029430114196,
+      0.5492389044859263,
+      0.6510157223923582,
+      0.7541461106652668,
+      0.8568409567978706,
+      0.9752559764860558
+     ],
+     "observed": [
+      0.03312385441214978,
+      0.15770720371804803,
+      0.2680110153682153,
+      0.3506187992226654,
+      0.45093198370571536,
+      0.5513318534961155,
+      0.6559312153890994,
+      0.7626498679130258,
+      0.8620290174877255,
+      0.9795737876579547
+     ],
+     "n": [
+      7638,
+      6455,
+      11257,
+      9777,
+      8101,
+      7208,
+      6862,
+      9842,
+      18127,
+      141338
+     ]
+    }
+   },
+   "model": "HistGradientBoosting",
+   "target": "pass completed (no outcome recorded)"
+  },
+  "possession_threat": {
+   "n_train": 500000,
+   "valid": {
+    "n": 136783,
+    "positives": 7787,
+    "positive_rate": 0.05692958920333667,
+    "auc": 0.8521791478901912,
+    "log_loss": 0.16676046287359678,
+    "brier": 0.04518903092402298,
+    "mean_prediction": 0.06308807144122684,
+    "ece": 0.00647235931887696,
+    "auc_ci95": [
+     0.8483145312590022,
+     0.8563344787663054
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.05692958920333667,
+     "auc": 0.5,
+     "log_loss": 0.2184342323046255,
+     "brier": 0.053688611076475996,
+     "accuracy": 0.9430704107966633
+    },
+    "precision_at_100": {
+     "k": 100,
+     "precision_at_k": 0.88,
+     "base_rate": 0.05692958920333667
+    },
+    "reliability": {
+     "predicted": [
+      0.024165567943707826,
+      0.14083524299166794,
+      0.2426890757959259,
+      0.34412544239035653,
+      0.445319912045629,
+      0.5482203704020671,
+      0.6437871755024952,
+      0.734580838194072,
+      0.8386497706754645
+     ],
+     "observed": [
+      0.02182485598502608,
+      0.12002103325884055,
+      0.2186122448979592,
+      0.3225433526011561,
+      0.40366350067842605,
+      0.5148648648648648,
+      0.6644591611479028,
+      0.8247422680412371,
+      0.9629629629629629
+     ],
+     "n": [
+      110058,
+      15214,
+      6125,
+      2595,
+      1474,
+      740,
+      453,
+      97,
+      27
+     ]
+    }
+   },
+   "test_temporal": {
+    "n": 336852,
+    "positives": 18390,
+    "positive_rate": 0.054593708809803715,
+    "auc": 0.8563885805741939,
+    "log_loss": 0.16101601914154307,
+    "brier": 0.043548307324213754,
+    "mean_prediction": 0.06109398405171245,
+    "ece": 0.006610695487350695,
+    "auc_ci95": [
+     0.8539983595757036,
+     0.8588842885716182
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.054593708809803715,
+     "auc": 0.5,
+     "log_loss": 0.2118251737079459,
+     "brier": 0.05161323576819407,
+     "accuracy": 0.9454062911901963
+    },
+    "precision_at_100": {
+     "k": 100,
+     "precision_at_k": 0.89,
+     "base_rate": 0.054593708809803715
+    },
+    "reliability": {
+     "predicted": [
+      0.02423682048248589,
+      0.14076880649623125,
+      0.24300943887359538,
+      0.3440256567781968,
+      0.4452460492073266,
+      0.5463305397019365,
+      0.6435795631766588,
+      0.7353733153662267,
+      0.8398561271375188,
+      0.914002774977034
+     ],
+     "observed": [
+      0.020816395291773787,
+      0.1219713729775835,
+      0.22698445884730642,
+      0.30723832667939593,
+      0.41593198992443325,
+      0.5273809523809524,
+      0.6413793103448275,
+      0.7886178861788617,
+      0.9423076923076923,
+      1.0
+     ],
+     "n": [
+      273054,
+      37517,
+      14349,
+      5761,
+      3176,
+      1680,
+      1015,
+      246,
+      52,
+      2
+     ]
+    }
+   },
+   "importance": [
+    {
+     "feature": "end_x",
+     "drop_in_score": 0.20505
+    },
+    {
+     "feature": "dist",
+     "drop_in_score": 0.06471
+    },
+    {
+     "feature": "end_y",
+     "drop_in_score": 0.02002
+    },
+    {
+     "feature": "play_pattern",
+     "drop_in_score": 0.01211
+    },
+    {
+     "feature": "action_type",
+     "drop_in_score": 0.00966
+    },
+    {
+     "feature": "length",
+     "drop_in_score": 0.00849
+    },
+    {
+     "feature": "poss_time",
+     "drop_in_score": 0.00369
+    },
+    {
+     "feature": "dx",
+     "drop_in_score": 0.00279
+    },
+    {
+     "feature": "x",
+     "drop_in_score": 0.0016
+    },
+    {
+     "feature": "minute",
+     "drop_in_score": 0.00129
+    },
+    {
+     "feature": "under_pressure",
+     "drop_in_score": 0.00077
+    },
+    {
+     "feature": "is_carry",
+     "drop_in_score": 0.00044
+    }
+   ],
+   "features": [
+    "x",
+    "y",
+    "dist",
+    "end_x",
+    "end_y",
+    "dx",
+    "dy",
+    "length",
+    "minute",
+    "under_pressure",
+    "poss_time",
+    "is_pass",
+    "is_carry",
+    "is_dribble",
+    "ff_nearest_def",
+    "ff_def_near5",
+    "action_type",
+    "play_pattern"
+   ],
+   "test_ood": {
+    "n": 412769,
+    "positives": 21598,
+    "positive_rate": 0.052324665854267156,
+    "auc": 0.8760176269507671,
+    "log_loss": 0.14907947377732753,
+    "brier": 0.04068322943604003,
+    "mean_prediction": 0.05292344748885317,
+    "ece": 0.00414607092270846,
+    "auc_ci95": [
+     0.8742702258830034,
+     0.878132779604016
+    ],
+    "baseline_constant": {
+     "model": "constant base rate",
+     "positive_rate": 0.052324665854267156,
+     "auc": 0.5,
+     "log_loss": 0.2053040113846578,
+     "brier": 0.049586795197506424,
+     "accuracy": 0.9476753341457328
+    },
+    "precision_at_100": {
+     "k": 100,
+     "precision_at_k": 0.85,
+     "base_rate": 0.052324665854267156
+    },
+    "reliability": {
+     "predicted": [
+      0.02271686343213169,
+      0.13977405393180695,
+      0.24324572001633796,
+      0.34388100448597914,
+      0.44411788424652593,
+      0.5441976584068281,
+      0.6418941174778688,
+      0.7360473349895625,
+      0.8373033142065046,
+      0.9090343100882503
+     ],
+     "observed": [
+      0.019902813578512087,
+      0.14305562702619257,
+      0.25650243180376403,
+      0.370617110799439,
+      0.47939729397293973,
+      0.5961538461538461,
+      0.6997767857142857,
+      0.795,
+      0.8666666666666667,
+      1.0
+     ],
+     "n": [
+      347991,
+      38866,
+      14187,
+      5704,
+      3252,
+      1612,
+      896,
+      200,
+      60,
+      1
+     ]
+    }
+   },
+   "model": "HistGradientBoosting",
+   "target": "the possession produces a shot within 10 seconds of this action"
+  },
+  "player_role": {
+   "n_train": 0,
+   "valid": {
+    "n": 1540,
+    "accuracy": 0.7818181818181819,
+    "macro_f1": 0.7255497637926952,
+    "weighted_f1": 0.78468137264839,
+    "per_class_f1": [
+     1.0,
+     0.9530201342281879,
+     0.9185185185185185,
+     0.7393617021276596,
+     0.5886939571150097,
+     0.2857142857142857,
+     0.5571847507331378,
+     0.7619047619047619
+    ],
+    "baseline_majority": {
+     "model": "majority class",
+     "class": 1,
+     "accuracy": 0.19350649350649352,
+     "macro_f1": 0.04053318824809576
+    },
+    "unseen_players_only": {
+     "n": 258,
+     "accuracy": 0.7945736434108527,
+     "macro_f1": 0.7347815956573003,
+     "weighted_f1": 0.7966374337201958,
+     "per_class_f1": [
+      1.0,
+      0.9672131147540983,
+      0.9090909090909091,
+      0.7096774193548387,
+      0.5777777777777777,
+      0.46153846153846156,
+      0.4444444444444444,
+      0.8085106382978723
+     ]
+    }
+   },
+   "test_temporal": {
+    "n": 3509,
+    "accuracy": 0.7589056711313764,
+    "macro_f1": 0.7018348847661996,
+    "weighted_f1": 0.7663808873092263,
+    "per_class_f1": [
+     1.0,
+     0.9221140472878998,
+     0.9114331723027376,
+     0.7069351230425056,
+     0.5348189415041783,
+     0.24267782426778242,
+     0.5555555555555556,
+     0.7411444141689373
+    ],
+    "baseline_majority": {
+     "model": "majority class",
+     "class": 1,
+     "accuracy": 0.21060131091479053,
+     "macro_f1": 0.04349105461393597
+    },
+    "unseen_players_only": {
+     "n": 1696,
+     "accuracy": 0.7665094339622641,
+     "macro_f1": 0.7042222467677691,
+     "weighted_f1": 0.7753482598567553,
+     "per_class_f1": [
+      1.0,
+      0.9104477611940298,
+      0.9076923076923077,
+      0.6501240694789082,
+      0.5746388443017657,
+      0.3181818181818182,
+      0.43548387096774194,
+      0.8372093023255814
+     ]
+    }
+   },
+   "importance": [
+    {
+     "feature": "avg_x",
+     "drop_in_score": 0.29333
+    },
+    {
+     "feature": "avg_y",
+     "drop_in_score": 0.23773
+    },
+    {
+     "feature": "final_third_share",
+     "drop_in_score": 0.0388
+    },
+    {
+     "feature": "def_third_share",
+     "drop_in_score": 0.03307
+    },
+    {
+     "feature": "pass_ok_p90",
+     "drop_in_score": 0.02667
+    },
+    {
+     "feature": "passes_p90",
+     "drop_in_score": 0.0148
+    },
+    {
+     "feature": "carries_p90",
+     "drop_in_score": 0.01267
+    },
+    {
+     "feature": "box_share",
+     "drop_in_score": 0.01107
+    },
+    {
+     "feature": "prog_pass_p90",
+     "drop_in_score": 0.0096
+    },
+    {
+     "feature": "pressures_p90",
+     "drop_in_score": 0.00733
+    },
+    {
+     "feature": "touches_p90",
+     "drop_in_score": 0.00333
+    },
+    {
+     "feature": "goals_p90",
+     "drop_in_score": 0.00213
+    }
+   ],
+   "features": [
+    "passes_p90",
+    "pass_ok_p90",
+    "prog_pass_p90",
+    "carries_p90",
+    "prog_carry_p90",
+    "shots_p90",
+    "goals_p90",
+    "pressures_p90",
+    "tackles_p90",
+    "interceptions_p90",
+    "clearances_p90",
+    "dribbles_p90",
+    "crosses_p90",
+    "touches_p90",
+    "final_third_share",
+    "box_share",
+    "def_third_share",
+    "avg_x",
+    "avg_y"
+   ],
+   "test_ood": {
+    "n": 5082,
+    "accuracy": 0.7595434868162141,
+    "macro_f1": 0.699640053787641,
+    "weighted_f1": 0.762918229013081,
+    "per_class_f1": [
+     0.9989189189189189,
+     0.9476772616136919,
+     0.9226579520697168,
+     0.7323943661971831,
+     0.4152352501867065,
+     0.235,
+     0.5671641791044776,
+     0.7780725022104332
+    ],
+    "baseline_majority": {
+     "model": "majority class",
+     "class": 1,
+     "accuracy": 0.2032664305391578,
+     "macro_f1": 0.04223221586263287
+    },
+    "unseen_players_only": {
+     "n": 4276,
+     "accuracy": 0.759354536950421,
+     "macro_f1": 0.6956601075269171,
+     "weighted_f1": 0.7627765622819204,
+     "per_class_f1": [
+      1.0,
+      0.9437537004144464,
+      0.9216417910447762,
+      0.7385964912280701,
+      0.40613718411552346,
+      0.22641509433962265,
+      0.5575501583949314,
+      0.7711864406779662
+     ]
+    }
+   },
+   "model": "HistGradientBoosting (multiclass)",
+   "target": "position group from a player's per-90 event profile",
+   "classes": [
+    "GK",
+    "CB",
+    "FB",
+    "DM",
+    "CM",
+    "AM",
+    "W",
+    "ST"
+   ]
+  }
+ },
+ "tables": {
+  "train": {
+   "shot": 37888,
+   "pass": 1481813,
+   "action": 2651330,
+   "profile": 33154
+  },
+  "valid": {
+   "shot": 1853,
+   "pass": 73484,
+   "action": 136783,
+   "profile": 1540
+  },
+  "test_temporal": {
+   "shot": 4010,
+   "pass": 180817,
+   "action": 336852,
+   "profile": 3509
+  },
+  "test_ood": {
+   "shot": 5756,
+   "pass": 226605,
+   "action": 412769,
+   "profile": 5082
+  }
+ }
+}

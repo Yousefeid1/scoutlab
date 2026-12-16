@@ -1,0 +1,88 @@
+{
+ "generated_at": "2026-12-16T17:55:07Z",
+ "corpus": {
+  "clean_sentences": 1196,
+  "train_rows": 1653,
+  "test_rows": 401,
+  "sources": [
+   "1267/107 Egypt",
+   "1267/107 Congo DR",
+   "1267/107 Nigeria",
+   "1267/107 Morocco",
+   "1267/107 Senegal",
+   "43/3 France",
+   "43/3 Croatia",
+   "43/3 Argentina",
+   "43/3 Brazil",
+   "43/3 Spain"
+  ]
+ },
+ "approach": "TF-IDF over character 2-5 grams and word 1-2 grams + logistic regression, threshold picked for a 5% false-alarm budget",
+ "limitation": "positives are synthetic damage to this project's own sentences; this measures detection of damage to our text, not general Arabic correction",
+ "threshold": 0.6,
+ "test": {
+  "precision_defective": 0.773,
+  "recall_defective": 0.211,
+  "f1_defective": 0.332,
+  "accuracy": 0.658,
+  "false_positive_rate": 0.042,
+  "confusion_matrix": [
+   [
+    230,
+    10
+   ],
+   [
+    127,
+    34
+   ]
+  ]
+ },
+ "per_corruption_type": {
+  "clean": {
+   "n": 240,
+   "recall": 0.042,
+   "mean_probability": 0.371
+  },
+  "double_word": {
+   "n": 31,
+   "recall": 0.065,
+   "mean_probability": 0.393
+  },
+  "drop_word": {
+   "n": 30,
+   "recall": 0.133,
+   "mean_probability": 0.476
+  },
+  "letter_typo": {
+   "n": 16,
+   "recall": 0.0,
+   "mean_probability": 0.394
+  },
+  "paren": {
+   "n": 30,
+   "recall": 0.767,
+   "mean_probability": 0.709
+  },
+  "space_punct": {
+   "n": 23,
+   "recall": 0.087,
+   "mean_probability": 0.442
+  },
+  "swap_words": {
+   "n": 31,
+   "recall": 0.097,
+   "mean_probability": 0.416
+  }
+ },
+ "rules_same_rows": {
+  "recall_by_type": {
+   "double_word": 0.774,
+   "drop_word": 0.2,
+   "letter_typo": 0.062,
+   "paren": 1.0,
+   "space_punct": 0.043,
+   "swap_words": 0.065
+  },
+  "false_positive_rate": 0.083
+ }
+}

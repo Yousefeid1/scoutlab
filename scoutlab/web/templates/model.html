@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}الموديلات — ScoutLab{% endblock %}
+{% block nav_model %}on{% endblock %}
+{% block body %}
+<style>
+  .mcard{border:1px solid #ddd;border-radius:10px;padding:14px 16px;margin:14px 0}
+  .mcard h3{margin:0 0 6px}
+  .mrow{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:#333}
+  .mrow b{font-weight:600}
+  .mnote{font-size:13px;color:#555;line-height:1.7}
+  .mtable{width:100%;border-collapse:collapse;font-size:14px}
+  .mtable th,.mtable td{border-bottom:1px solid #eee;padding:6px 8px;text-align:right}
+  .mtable th{background:#fafafa;font-weight:600}
+  .numc{font-variant-numeric:tabular-nums}
+  figure.chart{margin:10px 0;text-align:center}
+  figure.chart img{max-width:320px;width:100%;border:1px solid #eee;border-radius:8px}
+  .flag{background:#fff8e6;border:1px solid #f0dca8;border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.8}
+</style>
+
+<h1>الموديلات: إيه اللي اتعلم من الداتا وإيه اللي لسه قواعد</h1>
+
+<div class="flag">
+  <b>اقرأ ده الأول:</b> التقرير كله محسوب من قواعد وعدّادات. الصفحة دي بتخص الموديلات اللي
+  اتدربت فعلاً على أحداث StatsBomb. كل رقم هنا مقيس على مباريات الموديل ماشفهاش في التدريب،
+  وجنب كل رقم الأساس اللي لازم يغلبه. مفيش رقم متحسّن بالكلام.
+</div>
+
+{% for card in cards %}
+<div class="mcard">
+  <h3>{{ card.title }}</h3>
+  <div class="mrow">
+    <span><b>الهدف:</b> {{ card.target }}</span>
+    <span><b>الطريقة:</b> {{ card.model }}</span>
+    <span><b>عدد صفوف التدريب:</b> <bdi dir="ltr" class="numc">{{ card.n_train }}</bdi></span>
+  </div>
+  <table class="mtable">
+    <thead><tr><th>المجموعة</th><th>{{ card.unit }}</th><th>الأساس</th><th>عدد الحالات</th><th>أساس الحدوث</th></tr></thead>
+    <tbody>
+    {% for row in card.rows %}
+      <tr><td>{{ row.name }}</td>
+          <td class="numc"><bdi dir="ltr">{{ row.score }}</bdi></td>
+          <td class="numc"><bdi dir="ltr">{{ row.baseline }}</bdi></td>
+          <td class="numc"><bdi dir="ltr">{{ row.n }}</bdi></td>
+          <td class="numc"><bdi dir="ltr">{{ row.rate }}</bdi></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if card.extra %}<div class="mnote">{{ card.extra }}</div>{% endif %}
+  {% if card.importance %}
+  <div class="mnote"><b>أهم المدخلات:</b>
+    {% for f in card.importance %}<span class="numc"><bdi dir="ltr">{{ f.feature }} ({{ f.drop_in_score }})</bdi></span>{% if not loop.last %} · {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+<h2>معايرة الاحتمالات</h2>
+<div class="mnote">لو الموديل قال 30%، لازم يحصل الهدف فعلاً في حوالي 30% من الحالات دي. الخط المتقطع هو الكمال.</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap">
+{% for c in charts %}
+  <figure class="chart"><img src="data:image/png;base64,{{ c.data }}" alt="{{ c.title }}"><figcaption>{{ c.title }}</figcaption></figure>
+{% endfor %}
+</div>
+
+<h2>طبقة العربي (NLP)</h2>
+<div class="mnote">
+  فحص عربي على كل جملة قبل ما تنزل: قواعد ثابتة (مطابقة العدد للجمع/المفرد، الكلمات المكررة،
+  الأقواس، المسافات) + موديل متعلم صغير بيكتشف التلف في النص. الأرقام تحت مقيسة على جمل
+  محجوزة مش داخلة التدريب.
+</div>
+{% if nlp %}
+<table class="mtable">
+  <thead><tr><th>المكوّن</th><th>القياس</th><th>الرقم</th></tr></thead>
+  <tbody>
+    <tr><td>الموديل المتعلم</td><td>precision / recall / F1</td>
+        <td class="numc"><bdi dir="ltr">{{ nlp.precision }} / {{ nlp.recall }} / {{ nlp.f1 }}</bdi></td></tr>
+    <tr><td>الموديل المتعلم</td><td>نسبة الإنذارات الغلط على نص سليم</td>
+        <td class="numc"><bdi dir="ltr">{{ nlp.fpr }}</bdi></td></tr>
+    <tr><td>القواعد</td><td>الأقواس / الكلمات المكررة (استرجاع)</td>
+        <td class="numc"><bdi dir="ltr">{{ nlp.rules_paren }} / {{ nlp.rules_double }}</bdi></td></tr>
+  </tbody>
+</table>
+<div class="mnote">{{ nlp.note }}</div>
+{% endif %}
+
+<h2>إزاي تعيد الأرقام دي بنفسك</h2>
+<pre class="mnote" dir="ltr">python -m scoutlab.ml.train        # rebuilds every model and models/metrics.json
+python -m scoutlab.nlp.train_checker   # rebuilds the Arabic checker and its metrics
+python -m scoutlab.nlp.audit --team Egypt</pre>
+<div class="mnote">{{ meta }}</div>
+{% endblock %}

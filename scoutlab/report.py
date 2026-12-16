@@ -454,6 +454,11 @@ def build_html(sc: Scout, for_team: str | None = None, generated: str = "") -> t
     parts.append(gaps.gaps_block())
 
     # الملحق
+    try:
+        from .ml import section as ml_section
+        parts.append(ml_section.render(sc))
+    except Exception:  # noqa: BLE001
+        pass
     parts.append("<h2 class='pb'>الملحق أ: جدول الأدلة (كل رقم في التقرير مرجعه هنا)</h2>")
     ev_rows = []
     for i, k in enumerate(R.order, 1):
