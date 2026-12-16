@@ -417,7 +417,7 @@ def chart_percentiles(derived, stats, keys, labels) -> bytes:
     ax.set_xticks([0, 25, 50, 75, 100])
     ax.set_xlabel(ar("المئين داخل البطولة (0-100): طول العمود = مكان الفريق، مش قيمة المؤشر"))
     fig.text(0.99, 0.012,
-             ar("طول العمود = المئين (0-100). الرقم الرمادي = المئين، والأسود بعده = القيمة الخام بوحدتها."),
+             ar("الرقم الرمادي = المئين، والرقم الأبيض بعده = القيمة الخام للمؤشر."),
              fontsize=7.2, color="#3A4A42", va="bottom", ha="right")
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
