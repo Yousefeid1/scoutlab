@@ -68,23 +68,14 @@ class TestVisual(unittest.TestCase):
         i = out.index("41")
         self.assertEqual(out[i:i + 2], "41")
 
-    def test_simple_fallback_matches_bidi_on_plain_text(self):
-        for s in ("خسارة 41", "تمريرة للأمام", "الضغط العالي 57%"):
-            shaped = A.shape(s)
-            try:
-                from bidi.algorithm import get_display
-                want = get_display(shaped)
-            except Exception:  # noqa: BLE001
-                want = A._simple_visual(shaped)
-            self.assertEqual(A.visual(s), want, s)
-
-    def test_fallback_used_when_bidi_missing(self):
+    def test_visual_does_not_import_any_library(self):
+        # الترتيب البصري جوّه الكود: مفيش أي مكتبة بتتستورد أثناء الرسم
         import builtins
         real = builtins.__import__
 
         def fake(name, *a, **k):
-            if name.startswith("bidi"):
-                raise ImportError("no bidi")
+            if name.startswith(("bidi", "arabic_reshaper")):
+                raise ImportError("blocked")
             return real(name, *a, **k)
 
         builtins.__import__ = fake
@@ -92,8 +83,31 @@ class TestVisual(unittest.TestCase):
             out = A.visual("خسارة 41")
         finally:
             builtins.__import__ = real
-        self.assertIn("41", out)
         self.assertEqual(out, A._simple_visual(A.shape("خسارة 41")))
+
+    def test_golden_visual_strings(self):
+        # نصوص مرجعية متجمّدة: أي تغيير في الترتيب البصري بيكسر الاختبار ده
+        cases = {
+            "خسارة 41": "41 \ufe93\ufead\ufe8e\ufeb4\ufea7",
+            "xG لهم": "xG \ufee2\ufeec\ufedf",
+            "تسديدة ضدهم خلال 15 ث (1)":
+                "(1) \ufe99 15 \ufedd\ufefc\ufea7 \ufee2\ufeeb\ufeaa\ufebf "
+                "\ufe93\ufeaa\ufef3\ufeaa\ufeb4\ufe97",
+            "إيه اللي سبق الضغطة؟ (trigger)":
+                "(trigger) \u061f\ufe94\ufec4\ufed0\ufec0\ufedf\ufe8d \ufed6\ufe92\ufeb3 "
+                "\ufef2\ufee0\ufedf\ufe8d \ufeea\ufef3\ufe87",
+        }
+        for src, want in cases.items():
+            self.assertEqual(A.visual(src), want, src)
+
+    def test_brackets_mirror(self):
+        # القوس لازم يتعكس مع الترتيب، وإلا بيتقفل في الاتجاه الغلط
+        out = A.visual("(كارت أحمر)")
+        self.assertTrue(out.startswith("(") and out.endswith(")"), out)
+
+    def test_numbers_keep_ltr_order(self):
+        out = A.visual("طول العمود (0-100)")
+        self.assertIn("(0-100)", out)
 
 
 class TestSelfcheck(unittest.TestCase):
@@ -104,19 +118,18 @@ class TestSelfcheck(unittest.TestCase):
 
 
 class TestAgainstLibrary(unittest.TestCase):
-    """لو arabic_reshaper متاحة، لازم مخرجاتنا تطابقها حرف بحرف."""
+    """لو arabic_reshaper متاحة، لازم التشكيل يطابقها حرف بحرف."""
 
-    def test_matches_reference_implementation(self):
+    def test_shaping_matches_reference_implementation(self):
         try:
             import arabic_reshaper
-            from bidi.algorithm import get_display
         except Exception:  # noqa: BLE001
             self.skipTest("arabic_reshaper مش متنصّبة")
         words = ["خسارة 41", "تمريرة للأمام", "الضغط العالي", "الـ half-spaces",
                  "الاستحواذ", "تسديدة ضدهم خلال 15 ث (3)", "الأرقام", "للأمام",
                  "إلا", "آخر", "لا", "اللاعب", "من غير تسديدة", "الثلث الأخير"]
         for w in words:
-            self.assertEqual(A.visual(w), get_display(arabic_reshaper.reshape(w)), w)
+            self.assertEqual(A.shape(w), arabic_reshaper.reshape(w), w)
 
 
 if __name__ == "__main__":

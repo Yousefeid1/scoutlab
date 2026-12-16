@@ -126,35 +126,104 @@ def shape(text: str) -> str:
     return ''.join(out)
 
 
-def visual(text: str) -> str:
-    """الشكل اللي يترسم: تشكيل، وبعده ترتيب بصري RTL.
+# ---- الترتيب البصري (bidi) بدون أي مكتبة خارجية -------------------------
+# السبب: python-bidi سلوكها بيختلف من صندوق لصندوق (على Render رجّعت النص
+# المنسّق زي ما هو، فالعربي طلع مقلوب في كل الرسومات). بنعملها هنا بالقواعد
+# الأساسية من UAX#9، وبنفحص المخرجات على كل نصوص التقارير في الاختبارات.
 
-    بنستخدم python-bidi لو موجودة (بتعمل ترتيب UAX#9 كامل، بما فيه عكس الأقواس)؛
-    ولو مش موجودة بنعمل ترتيب بسيط: نقلب السطر ونرجّع مقاطع الأرقام/اللاتيني لمكانها.
-    """
-    shaped = shape(text)
-    try:
-        from bidi.algorithm import get_display
-        return get_display(shaped)
-    except Exception:  # noqa: BLE001
-        return _simple_visual(shaped)
+MIRROR = {'(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{',
+          '<': '>', '>': '<', '«': '»', '»': '«'}
+
+_AR_RANGES = ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF),
+              (0xFB50, 0xFDFF), (0xFE70, 0xFEFF))
+_AR_DIGITS = ((0x0660, 0x0669), (0x06F0, 0x06F9))
+
+
+_NUM_JOIN = set('%+\u2212-.,:/\u066b\u066c')
+
+
+def _cls(ch: str, prev: str = '', nxt: str = '') -> str:
+    """تصنيف الحرف: عربي / لاتيني / رقم / محايد."""
+    o = ord(ch)
+    for a, b in _AR_RANGES:
+        if a <= o <= b:
+            return 'R'
+    for a, b in _AR_DIGITS:
+        if a <= o <= b:
+            return 'AN'
+    if ch.isdigit():
+        return 'EN'
+    # فاصل جوّه رقم (12.5% أو 0-100) بيفضل مع الرقم بدل ما يتعامل كمحايد
+    if ch in _NUM_JOIN and (prev.isdigit() or nxt.isdigit()):
+        return 'EN'
+    if ('a' <= ch <= 'z') or ('A' <= ch <= 'Z') or o > 0x2000 and ch.isalpha():
+        return 'L'
+    return 'N'
+
+
+def _levels(s: str) -> tuple[list[int], int]:
+    """مستويات التوجيه لكل حرف حسب UAX#9 (نسخة مبسطة تغطي نصوص التقارير)."""
+    cls = [_cls(c, s[i - 1] if i else '', s[i + 1] if i + 1 < len(s) else '')
+           for i, c in enumerate(s)]
+    strong = [c for c in cls if c in ('R', 'L')]
+    base = 1 if (strong and strong[0] == 'R') else 0
+    lv = [0] * len(s)
+    for i, c in enumerate(cls):
+        if c == 'R':
+            lv[i] = 1
+        elif c in ('L', 'EN', 'AN'):
+            lv[i] = 2 if base == 1 else 0
+        else:
+            lv[i] = -1          # محايد: بيتحدد بعد كده
+    # N1/N2: المحايد بياخد اتجاه الجيران لو الاتنين بنفس الاتجاه، وإلا اتجاه الفقرة
+    i = 0
+    n = len(s)
+    while i < n:
+        if lv[i] != -1:
+            i += 1
+            continue
+        j = i
+        while j < n and lv[j] == -1:
+            j += 1
+        before = lv[i - 1] if i > 0 else base
+        after = lv[j] if j < n else base
+        val = before if before == after else base
+        for k in range(i, j):
+            lv[k] = val
+        i = j
+    return lv, base
 
 
 def _simple_visual(s: str) -> str:
-    """ترتيب بصري احتياطي: قلب السطر ثم إرجاع المقاطع اللاتينية/الرقمية لترتيبها."""
-    out = list(reversed(s))
-    i = 0
-    n = len(out)
-    while i < n:
-        if out[i].isascii() and (out[i].isalnum() or out[i] in '.,%+-'):
-            j = i
-            while j < n and out[j].isascii() and (out[j].isalnum() or out[j] in '.,%+-'):
-                j += 1
-            out[i:j] = list(reversed(out[i:j]))
-            i = j
-        else:
-            i += 1
+    """يرتّب النص للرسم: عكس المقاطع من اليمين للشمال، مع عكس الأقواس."""
+    if not s:
+        return s
+    lv, base = _levels(s)
+    order = list(range(len(s)))
+    highest = max(lv) if lv else 0
+    lowest_odd = min((v for v in lv if v % 2 == 1), default=highest + 1)
+    for level in range(highest, lowest_odd - 1, -1):
+        i = 0
+        n = len(order)
+        while i < n:
+            if lv[order[i]] >= level:
+                j = i
+                while j < n and lv[order[j]] >= level:
+                    j += 1
+                order[i:j] = order[i:j][::-1]
+                i = j
+            else:
+                i += 1
+    out = []
+    for idx in order:
+        ch = s[idx]
+        out.append(MIRROR.get(ch, ch) if lv[idx] % 2 == 1 else ch)
     return ''.join(out)
+
+
+def visual(text: str) -> str:
+    """الشكل اللي يترسم: تشكيل، وبعده ترتيب بصري. كله جوّه الكود، مفيش مكتبات."""
+    return _simple_visual(shape(text))
 
 
 def selfcheck() -> tuple[bool, str]:

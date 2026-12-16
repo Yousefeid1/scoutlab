@@ -30,8 +30,12 @@ def create_app() -> Flask:
 
     @app.get("/health/charts")
     def health_charts():
-        """Chart font and shaping state, so a broken Arabic render shows up without logs."""
-        return jsonify(charts.diagnostics())
+        """Chart state read from the pixels: a broken Arabic render shows up here, not only bad input text.
+
+        Returns 503 when the drawn chart itself has unjoined or reversed Arabic, not merely when the input string was wrong.
+        """
+        d = charts.diagnostics()
+        return jsonify(d), (200 if d.get("ok_all") else 503)
 
     @app.get("/health/chart.png")
     def health_chart_png():
