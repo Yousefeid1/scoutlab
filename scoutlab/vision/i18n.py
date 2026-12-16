@@ -1,0 +1,180 @@
+"""جدول النصوص الوحيد لواجهة وحدة الرؤية. العربي هو الافتراضي والإنجليزي ترجمة لنفس المفاتيح.
+
+كل نص بتشوفه الصفحة (الأزرار، الحدود، رسائل الحالة، أسباب التعطيل) بييجي من هنا،
+والصفحة بتجيب الجدول كله مرة واحدة من /api/vision/strings. تقارير السكاوتنج نفسها
+مش بتترجم: هي عربي زي ما هي.
+"""
+from __future__ import annotations
+
+LANGS = ("ar", "en")
+DEFAULT_LANG = "ar"
+
+# الحدود الفعلية — الصفحة والسيرفر بيقروا نفس الأرقام دي، فالكلام والسلوك ما يقدروش يختلفوا
+MAX_UPLOAD_MB = 200
+MAX_UPLOAD_SECONDS = 8 * 60
+LOCAL_COMMAND = "pip install -r requirements-vision.txt && python -m pitchvision.live_server"
+
+STRINGS: dict[str, dict[str, str]] = {
+    "ar": {
+        "nav.vision": "الفيديو",
+        "vision.title": "تحليل الفيديو",
+        "vision.lead": "قراءة المباراة من صورة البث نفسها: اللاعبين والكرة وأرقامهم على الفيديو، مش ملعب مرسوم.",
+        "vision.tagline": "الوحدة دي جوه ScoutLab، مش تطبيق تاني.",
+
+        "ctrl.demo": "جرّب العرض التجريبي",
+        "ctrl.upload": "ارفع فيديو من جهازك",
+        "ctrl.share": "شارك الشاشة وحلّل لايف",
+        "ctrl.stop": "إيقاف",
+
+        "limits.head": "الحدود الحقيقية",
+        "limits.demo": "العرض التجريبي: 40 ثانية من نهائي 2018 محلَّلة قبل كده (فرنسا–كرواتيا)، والأرقام اللي على الصفحة متقاسة منها. ملف الفيديو نفسه مش في الريبو العام لأن حقوق البث مش بتسمح بإعادة نشره؛ الصورة تحت من نفس اللقطة.",
+        "limits.upload": "الرفع: أقصى مدة 8 دقايق، وأقصى حجم 200 ميجا. الوقت المتوقع = مدة الفيديو × 0.6 على لابتوب عادي. الملف الأطول أو الأكبر بيترفض قبل التحليل، والسبب بيظهر على الصفحة.",
+        "limits.share": "مشاركة الشاشة: بتتحلّل 4 إطارات في الثانية، فالتأخير حوالي ثانيتين. لازم تفتح الصفحة على https أو localhost وتختار التاب اللي شغّال عليه الفيديو.",
+        "limits.host": "السيرفر المجاني اللي التطبيق شغال عليه مش بيقدر يشغّل وحدة الفيديو: محتاجة opencv و torch، وده أكبر من 512 ميجا رام. العرض التجريبي والرفع والمشاركة كلهم بيشتغلوا على جهازك بأمر واحد، والصفحة بتقولك إمتى الزرار متاح ومش متاح.",
+        "limits.gpu": "كل الأرقام متقاسة على CPU، مش على كارت رسومات.",
+
+        "stage.empty": "اختار واحد من التلاتة فوق. أول حاجة تشتغل على جهازك هي العرض التجريبي لو حطيت المقطع في مجلد video_data.",
+        "stage.still": "لقطة من التحليل: الصندوق والرقم على اللاعب، والكرة، وخريطة الملعب تحت.",
+
+        "stats.pass": "تمريرات",
+        "stats.shot": "تسديدات",
+        "stats.possession_change": "تحوّل حيازة",
+        "stats.ball_speed": "سرعة الكرة (م/ث)",
+        "stats.players": "لاعبين",
+
+        "calib.ok": "إحداثيات الملعب: متاحة — السرعة والمسافات محسوبة على الملعب الحقيقي.",
+        "calib.no": "إحداثيات الملعب: مش متاحة في اللقطة دي — مفيش سرعة ولا مسافات موثوقة.",
+        "calib.demo": "إحداثيات الملعب: كانت متاحة في {n} إطار من {m} إطار في التسجيل ده.",
+
+        "events.title": "الأحداث",
+        "events.empty": "لسه مفيش أحداث.",
+        "ev.pass": "تمريرة",
+        "ev.shot": "تسديدة",
+        "ev.possession_change": "تحوّل حيازة",
+        "ev.dribble": "مراوغة",
+        "ev.carry": "تقدّم بالكرة",
+        "ev.meta": "ثانية {t} · ثقة {conf}%",
+
+        "status.idle": "جاهز",
+        "status.demo": "بيتشغّل العرض التجريبي",
+        "status.connecting": "بيتوصل...",
+        "status.live": "متصل — بتحلّل",
+        "status.stopped": "متوقف",
+        "status.uploading": "بيرفع الملف...",
+        "status.analysing": "بحلّل... {elapsed} ثانية",
+        "status.done": "خلص التحليل",
+        "status.rejected": "الملف مش مقبول: {reason}",
+        "status.error": "خطأ: {msg}",
+        "status.share_error": "تعذر بدء المشاركة: {msg}",
+
+        "why.demo_licence": "الفيديو مش في الريبو العام: حقوق البث مش بتسمح بإعادة نشره. حط الملف في video_data/<الاسم>/ وشغّل الأمر المحلي.",
+        "why.local": "محتاج opencv و torch — مش متاحين على السيرفر المجاني. بيشتغلوا على جهازك بالأمر اللي تحت.",
+        "why.no_key": "مفيش مجلد video_data جاهز على السيرفر ده.",
+        "cmd.local": "الأمر المحلي",
+
+        "timing.live": "تأخير {ms} مللي ثانية · {players} لاعب",
+        "timing.upload": "{ms} مللي ثانية/إطار · {rt}× الزمن الحقيقي",
+        "timing.demo": "تسجيل محلَّل قبل كده · {ms} مللي ثانية/إطار وقت التحليل",
+
+        "reject.duration": "المدة {mins} دقيقة أكبر من الحد {limit} دقايق",
+        "reject.size": "الحجم {mb} ميجا أكبر من الحد {limit} ميجا",
+        "reject.format": "مش عارف أقرا الملف ده كفيديو",
+        "reject.empty": "الملف فاضي",
+
+        "lang.switch": "English",
+        "lang.switch.title": "بدّل لغة الواجهة",
+    },
+    "en": {
+        "nav.vision": "Video",
+        "vision.title": "Video analysis",
+        "vision.lead": "Reading the match from the broadcast picture itself: players, ball and numbers drawn on the footage, not a drawn pitch.",
+        "vision.tagline": "This module lives inside ScoutLab, not as a second app.",
+
+        "ctrl.demo": "Play the demo",
+        "ctrl.upload": "Upload a video from your device",
+        "ctrl.share": "Share screen and analyse live",
+        "ctrl.stop": "Stop",
+
+        "limits.head": "The real limits",
+        "limits.demo": "Demo: 40 seconds of the 2018 final (France v Croatia), analysed ahead of time; the numbers on this page are measured from it. The video file itself is not in the public repo because the broadcast rights do not allow redistribution; the still below is from the same shot.",
+        "limits.upload": "Upload: up to 8 minutes and up to 200 MB. Expected time = video length × 0.6 on an ordinary laptop. A longer or bigger file is rejected before analysis starts, and the reason appears on the page.",
+        "limits.share": "Screen share: 4 frames per second are analysed, so the overlay trails by about 2 seconds. The page must be opened over https or on localhost, and you pick the tab playing the video.",
+        "limits.host": "The free server this app runs on cannot run the vision module: it needs opencv and torch, which is more than 512 MB of RAM. Demo, upload and screen share all work on your machine with one command, and the page says whether each button is available rather than hiding it.",
+        "limits.gpu": "Every number was measured on a CPU, not on a graphics card.",
+
+        "stage.empty": "Pick one of the three above. The first thing that works on your machine is the demo, once the clip is in the video_data folder.",
+        "stage.still": "A frame from the analysis: box and number on the player, the ball, and the pitch map at the bottom.",
+
+        "stats.pass": "Passes",
+        "stats.shot": "Shots",
+        "stats.possession_change": "Possession changes",
+        "stats.ball_speed": "Ball speed (m/s)",
+        "stats.players": "Players",
+
+        "calib.ok": "Pitch coordinates: available — speed and distances are computed on the real pitch.",
+        "calib.no": "Pitch coordinates: not available in this shot — no trustworthy speed or distances.",
+        "calib.demo": "Pitch coordinates: available in {n} of {m} frames in this recording.",
+
+        "events.title": "Events",
+        "events.empty": "No events yet.",
+        "ev.pass": "Pass",
+        "ev.shot": "Shot",
+        "ev.possession_change": "Possession change",
+        "ev.dribble": "Dribble",
+        "ev.carry": "Carry",
+        "ev.meta": "second {t} · confidence {conf}%",
+
+        "status.idle": "Ready",
+        "status.demo": "Playing the demo",
+        "status.connecting": "Connecting...",
+        "status.live": "Connected — analysing",
+        "status.stopped": "Stopped",
+        "status.uploading": "Uploading...",
+        "status.analysing": "Analysing... {elapsed} s",
+        "status.done": "Analysis finished",
+        "status.rejected": "File not accepted: {reason}",
+        "status.error": "Error: {msg}",
+        "status.share_error": "Could not start sharing: {msg}",
+
+        "why.demo_licence": "The video is not in the public repo: broadcast rights do not allow redistribution. Put the file in video_data/<name>/ and run the local command.",
+        "why.local": "Needs opencv and torch, which the free server does not have. They run on your machine with the command below.",
+        "why.no_key": "No ready video_data folder on this server.",
+        "cmd.local": "Local command",
+
+        "timing.live": "latency {ms} ms · {players} players",
+        "timing.upload": "{ms} ms/frame · {rt}× real time",
+        "timing.demo": "pre-analysed recording · {ms} ms/frame at analysis time",
+
+        "reject.duration": "length {mins} min is over the {limit} min limit",
+        "reject.size": "size {mb} MB is over the {limit} MB limit",
+        "reject.format": "this file cannot be read as video",
+        "reject.empty": "the file is empty",
+
+        "lang.switch": "العربية",
+        "lang.switch.title": "Switch the interface language",
+    },
+}
+
+
+def table(lang: str | None = None) -> dict[str, str]:
+    merged = dict(STRINGS[DEFAULT_LANG])
+    merged.update(STRINGS.get(lang or DEFAULT_LANG, {}))
+    return merged
+
+
+def t(key: str, lang: str | None = None, **kw) -> str:
+    value = table(lang).get(key, key)
+    try:
+        return value.format(**kw) if kw else value
+    except (KeyError, IndexError):
+        return value
+
+
+def payload() -> dict:
+    return {
+        "default": DEFAULT_LANG,
+        "langs": list(LANGS),
+        "strings": {lang: table(lang) for lang in LANGS},
+        "limits": {"max_upload_mb": MAX_UPLOAD_MB, "max_upload_seconds": MAX_UPLOAD_SECONDS},
+        "local_command": LOCAL_COMMAND,
+    }

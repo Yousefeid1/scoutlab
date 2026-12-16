@@ -224,6 +224,10 @@ def create_app() -> Flask:
         return jsonify(video_source.state(key, float(request.args.get("t", 0)), float(request.args.get("since", 0)),
                                           float(request.args.get("min_conf", 0.5))))
 
+    # وحدة الرؤية: صفحة /vision + مساراتها. كل الكود في scoutlab/vision/
+    from ..vision.web import vision_bp
+    app.register_blueprint(vision_bp)
+
     return app
 
 

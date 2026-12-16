@@ -1,0 +1,10 @@
+{
+ "note": "أرقام العرض التجريبي المقاسة على مقطع 40 ثانية من نهائي 2018 (فرنسا-كرواتيا) من بداية المباراة. الفيديو نفسه مش في الريبو العام لأن حقوق البث مش بتسمح بإعادة نشره.",
+ "source": "France v Croatia, 2018 FIFA World Cup final, first 40 s, analysed offline on CPU at 4 fps",
+ "counts": {"pass": 7, "shot": 0, "possession_change": 2, "dribble": 0},
+ "ball_speed": {"mean_mps": 4.5, "p95_mps": 11.4, "max_mps": 26.0, "samples": 113,
+                "note": "محسوبة من إحداثيات الملعب (متر/ثانية)، مش من حركة البكسل"},
+ "calibration": {"frames_calibrated": 150, "frames_analysed": 168},
+ "timing": {"ms_per_frame": 269.9, "realtime_factor": 0.87},
+ "honest_limits": "الأرقام دي مش دقة الأحداث: على المباراة الكاملة (47 دقيقة) دقة التمريرات كانت 0.05 والاسترجاع 0.00 مقابل أحداث StatsBomb. الرقم اللي ينفع تعرضه هو اللي في docs/ACCURACY.md."
+}

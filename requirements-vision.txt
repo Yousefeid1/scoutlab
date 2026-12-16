@@ -1,0 +1,11 @@
+# وحدة الرؤية (اختيارية). مش في requirements.txt لأن سيرفر Render المجاني
+# (512 ميجا رام) مش بيقدر يشغّل opencv + torch.
+#   pip install -r requirements-vision.txt
+#   pip install -e ../football-vision      # محرك الرؤية نفسه (حزمة pitchvision)
+#   python -m pitchvision.live_server       # التطبيق المستقل، أو شغّل scoutlab وافتح /vision
+opencv-python-headless>=4.9
+numpy>=1.26
+ultralytics>=8.2
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9

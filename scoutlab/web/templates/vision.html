@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+{% block title %}تحليل الفيديو · ScoutLab{% endblock %}
+{% block nav_vision %}on{% endblock %}
+{% block head %}
+<style>
+  .v-wrap { padding: 14px 18px; }
+  .v-lead { color: var(--muted, #9DB3A7); font-size: 14px; line-height: 1.9; margin: 0 0 4px; }
+  .v-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; margin: 14px 0 6px; }
+  .v-ctrl { flex: 1 1 260px; background: var(--panel, #0C1713); border: 1px solid var(--line, #1B2C25);
+            border-radius: 12px; padding: 12px; }
+  .v-ctrl button { width: 100%; }
+  .v-ctrl button:disabled { opacity: .4; cursor: default; filter: grayscale(.35); }
+  .v-why { color: var(--muted, #9DB3A7); font-size: 12px; line-height: 1.8; margin: 8px 0 0; }
+  .v-limits { margin: 12px 0; padding: 12px 14px; background: var(--panel, #0C1713);
+              border: 1px solid var(--line, #1B2C25); border-radius: 12px; }
+  .v-limits p { margin: 0 0 6px; font-size: 13px; line-height: 1.9; color: var(--muted, #9DB3A7); }
+  .v-grid { display: grid; grid-template-columns: 1fr 340px; gap: 14px; margin-top: 12px; }
+  @media (max-width: 900px) { .v-grid { grid-template-columns: 1fr; } }
+  .v-stage { background: #000; border: 1px solid var(--line, #1B2C25); border-radius: 12px;
+             overflow: hidden; min-height: 260px; display: flex; align-items: center; justify-content: center; }
+  .v-stage video, .v-stage img { width: 100%; display: block; }
+  .v-stage .v-empty { color: var(--muted, #9DB3A7); padding: 32px; text-align: center; line-height: 1.9; font-size: 13px; }
+  .v-card { background: var(--panel, #0C1713); border: 1px solid var(--line, #1B2C25);
+            border-radius: 12px; padding: 12px; }
+  .v-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .v-cell { background: #0A120F; border: 1px solid var(--line, #1B2C25); border-radius: 10px; padding: 10px; }
+  .v-cell b { display: block; color: var(--muted, #9DB3A7); font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+  .v-num { font-family: ui-monospace, monospace; font-size: 20px; color: var(--signal, #45D6A4); }
+  .v-ev { max-height: 40vh; overflow-y: auto; margin-top: 8px; }
+  .v-ev .ev { padding: 7px 10px; margin-bottom: 6px; border-radius: 8px; background: #0A120F;
+              border-inline-start: 3px solid var(--signal, #45D6A4); font-size: 13px; }
+  .v-ev .ev small { color: var(--muted, #9DB3A7); }
+  .v-status { font-size: 13px; color: var(--muted, #9DB3A7); }
+  .v-code { font-family: ui-monospace, monospace; font-size: 12px; background: #0A120F; padding: 8px 10px;
+            border-radius: 8px; border: 1px solid var(--line, #1B2C25); direction: ltr; text-align: left;
+            overflow-x: auto; }
+  .v-lang { margin-inline-start: auto; }
+</style>
+{% endblock %}
+{% block body %}
+<div class="v-wrap">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2 style="margin:0;font-size:19px" data-i18n="vision.title"></h2>
+    <span class="v-status" data-i18n="vision.tagline"></span>
+    <button id="v-lang" class="ghost v-lang" data-i18n="lang.switch"></button>
+    <span class="v-status" id="v-status"></span>
+  </div>
+  <p class="v-lead" data-i18n="vision.lead"></p>
+
+  <div class="v-controls">
+    <div class="v-ctrl">
+      <button id="v-demo" data-i18n="ctrl.demo"></button>
+      <p class="v-why" id="v-demo-why"></p>
+    </div>
+    <div class="v-ctrl">
+      <button id="v-upload" class="ghost" data-i18n="ctrl.upload"></button>
+      <input type="file" id="v-file" accept="video/*" hidden>
+      <p class="v-why" id="v-upload-why"></p>
+    </div>
+    <div class="v-ctrl">
+      <button id="v-share" class="ghost" data-i18n="ctrl.share"></button>
+      <p class="v-why" id="v-share-why"></p>
+    </div>
+  </div>
+
+  <div class="v-limits">
+    <b class="v-status" data-i18n="limits.head"></b>
+    <p data-i18n="limits.demo"></p>
+    <p data-i18n="limits.upload"></p>
+    <p data-i18n="limits.share"></p>
+    <p data-i18n="limits.host"></p>
+    <p data-i18n="limits.gpu"></p>
+    <div class="v-code" id="v-cmd"></div>
+  </div>
+
+  <div class="v-grid">
+    <div>
+      <div class="v-stage" id="v-stage">
+        <div class="v-empty" data-i18n="stage.empty"></div>
+      </div>
+      <div class="v-card" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <b class="v-status" data-i18n="stats.players"></b>
+          <span class="v-status" id="v-timing"></span>
+        </div>
+        <div class="v-nums">
+          <div class="v-cell"><b data-i18n="stats.pass"></b><div class="v-num" id="v-pass">0</div></div>
+          <div class="v-cell"><b data-i18n="stats.shot"></b><div class="v-num" id="v-shot">0</div></div>
+          <div class="v-cell"><b data-i18n="stats.possession_change"></b><div class="v-num" id="v-poss">0</div></div>
+          <div class="v-cell"><b data-i18n="stats.ball_speed"></b><div class="v-num" id="v-speed">—</div></div>
+        </div>
+        <p class="v-why" id="v-calib"></p>
+      </div>
+    </div>
+    <div class="v-card">
+      <b class="v-status" data-i18n="events.title"></b>
+      <div class="v-ev" id="v-events"><div class="v-status" data-i18n="events.empty"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUMMARY = {{ summary|tojson }};
+const STATUS = {{ status|tojson }};
+const LS_KEY = 'scoutlab.lang';
+const $ = (id) => document.getElementById(id);
+let L = 'ar', TABLES = {}, CFG = 'ar', LIMITS = {}, CMD = '';
+let statusKey = 'status.idle', statusVars = {}, calibKey = null, calibVars = {};
+let stream = null, timer = null, sending = false, videoEl = null, demoVideo = null, sessionId = 'v' + Date.now();
+
+function t(key, vars) {
+  let s = (TABLES[L] && TABLES[L][key]) || (TABLES[CFG] && TABLES[CFG][key]) || key;
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+function setStatus(key, vars) { statusKey = key; statusVars = vars || {}; $('v-status').textContent = t(key, statusVars); }
+function setCalib(key, vars) { calibKey = key; calibVars = vars || {}; $('v-calib').textContent = key ? t(key, calibVars) : ''; }
+function applyLang() {
+  document.documentElement.lang = L;
+  document.documentElement.dir = (L === 'ar') ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $('v-cmd').textContent = t('cmd.local') + ': ' + CMD;
+  setStatus(statusKey, statusVars);
+  if (calibKey) setCalib(calibKey, calibVars);
+  paintWhy();
+  document.querySelectorAll('.v-ev .ev[data-kind]').forEach((el) => {
+    el.querySelector('strong').textContent = t('ev.' + el.dataset.kind);
+  });
+}
+function paintWhy() {
+  const set = (el, ctrl) => {
+    el.textContent = ctrl.reason_key ? t(ctrl.reason_key) : '';
+  };
+  set($('v-demo-why'), STATUS.controls.demo);
+  set($('v-upload-why'), STATUS.controls.upload);
+  set($('v-share-why'), STATUS.controls.share);
+}
+function addEvent(kind, tSec, conf) {
+  const div = document.createElement('div');
+  div.className = 'ev'; div.dataset.kind = kind;
+  div.innerHTML = '<strong></strong> <small></small>';
+  div.querySelector('strong').textContent = t('ev.' + kind);
+  div.querySelector('small').textContent = t('ev.meta', { t: tSec, conf: Math.round(conf * 100) });
+  const box = $('v-events');
+  if (box.querySelector('.v-status')) box.innerHTML = '';
+  box.prepend(div);
+}
+function setStage(el) { const s = $('v-stage'); s.innerHTML = ''; s.appendChild(el); }
+function reset() {
+  ['v-pass', 'v-shot', 'v-poss'].forEach((k) => { $(k).textContent = '0'; });
+  $('v-speed').textContent = '—';
+  $('v-events').innerHTML = '<div class="v-status">' + t('events.empty') + '</div>';
+  setCalib(null);
+}
+function stopAll() {
+  clearInterval(timer); timer = null;
+  if (stream) { stream.getTracks().forEach((tr) => tr.stop()); stream = null; }
+  if (demoVideo) demoVideo.pause();
+  $('v-share').disabled = !STATUS.controls.share.available;
+  $('v-demo').disabled = !STATUS.controls.demo.available;
+  $('v-upload').disabled = !STATUS.controls.upload.available;
+  setStatus('status.stopped');
+}
+
+async function boot() {
+  const [s, st] = await Promise.all([
+    fetch('/api/vision/strings').then((r) => r.json()),
+    fetch('/api/vision/status').then((r) => r.json()),
+  ]);
+  TABLES = s.strings; CFG = s.default; LIMITS = s.limits; CMD = s.local_command;
+  Object.assign(STATUS.controls, st.controls);
+  const asked = new URLSearchParams(location.search).get('lang');
+  let saved = null;
+  try { saved = localStorage.getItem(LS_KEY); } catch (e) {}
+  L = (asked && TABLES[asked]) ? asked : ((saved && TABLES[saved]) ? saved : CFG);
+  $('v-lang').onclick = () => {
+    L = (L === 'ar') ? 'en' : 'ar';
+    try { localStorage.setItem(LS_KEY, L); } catch (e) {}
+    applyLang();
+  };
+  $('v-demo').disabled = !STATUS.controls.demo.available;
+  $('v-upload').disabled = !STATUS.controls.upload.available;
+  $('v-share').disabled = !STATUS.controls.share.available;
+  applyLang();
+  paintNumbers(SUMMARY);
+  // صورة توضيحية من التحليل دايمًا موجودة، حتى لو الفيديو نفسه مش في الريبو
+  const img = document.createElement('img');
+  img.src = '/api/vision/still'; img.alt = t('stage.still');
+  setStage(img);
+}
+
+function paintNumbers(d) {
+  const counts = d.counts || {};
+  $('v-pass').textContent = counts.pass || 0;
+  $('v-shot').textContent = counts.shot || 0;
+  $('v-poss').textContent = counts.possession_change || 0;
+  const bs = d.ball_speed || {};
+  $('v-speed').textContent = bs.mean_mps ? Number(bs.mean_mps).toFixed(1) : '—';
+  const c = d.calibration || {};
+  if (c.frames_analysed) setCalib('calib.demo', { n: c.frames_calibrated, m: c.frames_analysed });
+  if (d.timing && d.timing.ms_per_frame) {
+    $('v-timing').textContent = t('timing.demo', { ms: Math.round(d.timing.ms_per_frame) });
+  }
+}
+
+$('v-demo').onclick = async () => {
+  stopAll(); reset();
+  const d = await fetch('/api/vision/demo').then((r) => r.json());
+  paintNumbers(d.numbers || SUMMARY);
+  if (!d.playable) {
+    setStatus('status.rejected', { reason: t(d.reason_key || 'why.demo_licence') });
+    return;
+  }
+  setStatus('status.demo');
+  const list = (d.events || []).slice().sort((a, b) => a.t - b.t);
+  demoVideo = document.createElement('video');
+  demoVideo.controls = true; demoVideo.autoplay = true; demoVideo.muted = true;
+  demoVideo.playsInline = true; demoVideo.src = d.video_url;
+  setStage(demoVideo);
+  let shown = 0;
+  demoVideo.addEventListener('timeupdate', () => {
+    while (shown < list.length && list[shown].t <= demoVideo.currentTime + 0.2) {
+      const ev = list[shown++];
+      addEvent(ev.kind || 'pass', Math.round(ev.t), ev.confidence || 0);
+    }
+  });
+  demoVideo.addEventListener('ended', () => { setStatus('status.done'); stopAll(); });
+};
+
+$('v-upload').onclick = () => $('v-file').click();
+$('v-file').onchange = async () => {
+  const f = $('v-file').files[0];
+  if (!f) return;
+  stopAll(); reset();
+  const mb = f.size / (1024 * 1024);
+  if (mb > LIMITS.max_upload_mb) {
+    setStatus('status.rejected', { reason: t('reject.size', { mb: mb.toFixed(0), limit: LIMITS.max_upload_mb }) });
+    return;
+  }
+  setStatus('status.uploading');
+  const fd = new FormData(); fd.append('file', f);
+  const res = await fetch('/api/vision/upload', { method: 'POST', body: fd });
+  const d = await res.json();
+  if (!res.ok) {
+    setStatus('status.rejected', { reason: d.reason_key ? t(d.reason_key, d.detail || {}) : ('HTTP ' + res.status) });
+    return;
+  }
+  poll(d.job_id);
+};
+
+async function poll(jobId) {
+  const d = await fetch('/api/vision/job/' + jobId).then((r) => r.json());
+  if (d.status === 'running') {
+    setStatus('status.analysing', { elapsed: Math.round(d.elapsed_s) });
+    setTimeout(() => poll(jobId), 2000);
+    return;
+  }
+  if (d.status === 'error') { setStatus('status.error', { msg: d.message }); return; }
+  setStatus('status.done');
+  const v = document.createElement('video');
+  v.controls = true; v.src = '/api/vision/job/' + jobId + '/video';
+  setStage(v);
+  const st = d.stats || {};
+  paintNumbers({ counts: st.counts || {}, ball_speed: st.ball_speed || {},
+                 calibration: { frames_calibrated: d.calibrated_frames, frames_analysed: d.frames },
+                 timing: d.timing || {} });
+  (d.events || []).forEach((ev) => addEvent(ev.kind, Math.round(ev.t), ev.confidence));
+}
+
+$('v-share').onclick = () => {
+  stopAll(); reset();
+  startShare().catch((e) => { setStatus('status.share_error', { msg: e.message }); stopAll(); });
+};
+
+async function startShare() {
+  setStatus('status.connecting');
+  stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } });
+  videoEl = document.createElement('video');
+  videoEl.autoplay = true; videoEl.muted = true; videoEl.playsInline = true;
+  videoEl.srcObject = stream;
+  await videoEl.play();
+  stream.getVideoTracks()[0].addEventListener('ended', () => stopAll());
+  const canvas = document.createElement('canvas');
+  $('v-share').disabled = true; $('v-demo').disabled = true; $('v-upload').disabled = true;
+  setStatus('status.live');
+  timer = setInterval(() => sendFrame(canvas), 250);
+}
+
+async function sendFrame(canvas) {
+  if (sending || !videoEl || !videoEl.videoWidth) return;
+  const scale = Math.min(1, 960 / videoEl.videoWidth);
+  canvas.width = Math.round(videoEl.videoWidth * scale);
+  canvas.height = Math.round(videoEl.videoHeight * scale);
+  canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+  sending = true;
+  canvas.toBlob(async (blob) => {
+    if (!blob) { sending = false; return; }
+    try {
+      const res = await fetch('/api/vision/frame?session=' + sessionId, { method: 'POST', body: blob });
+      if (!res.ok) {
+        const d = await res.json();
+        setStatus('status.error', { msg: d.reason_key ? t(d.reason_key) : ('HTTP ' + res.status) });
+        stopAll();
+        return;
+      }
+      const meta = JSON.parse(res.headers.get('X-Vision-Meta') || '{}');
+      const buf = await res.blob();
+      let img = $('v-stage').querySelector('img.annotated');
+      if (!img) { img = document.createElement('img'); img.className = 'annotated'; setStage(img); }
+      img.src = URL.createObjectURL(buf);
+      $('v-timing').textContent = t('timing.live', { ms: meta.latency_ms, players: meta.players });
+      $('v-speed').textContent = meta.ball_speed_mps ? meta.ball_speed_mps.toFixed(1) : '—';
+      setCalib(meta.calibrated ? 'calib.ok' : 'calib.no');
+      (meta.events || []).forEach((ev) => addEvent(ev.kind, ev.t, ev.confidence));
+    } catch (e) {
+      setStatus('status.error', { msg: e.message });
+    } finally {
+      sending = false;
+    }
+  }, 'image/jpeg', 0.7);
+}
+
+boot();
+</script>
+{% endblock %}
