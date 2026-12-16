@@ -514,7 +514,7 @@ def build_html(sc: Scout, for_team: str | None = None, generated: str = "") -> t
                  'التحليل والاستنتاجات دي من إنتاج ScoutLab ومش بالضرورة رأي StatsBomb. '
                  'البيانات متاحة للبحث والتعلم بموجب Public Data User Agreement من StatsBomb، '
                  'ولازم أي نشر لتحليل مبني عليها يذكر StatsBomb كمصدر ويحمل شعارها. '
-                 f'تاريخ الإنشاء: {L(generated)}.</div>')
+                 f'تاريخ الإنشاء: <bdi dir="ltr">{html.escape(str(generated))}</bdi>.</div>')
     body = "\n".join(parts)
     body = _wrap_tables(body)
     doc = f'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{L(title)}</title><style>{CSS}</style></head><body>{body}</body></html>'

@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from datetime import datetime
 import os
 import threading
 from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, render_template, request, send_from_directory
+from markupsafe import Markup
 from markupsafe import escape as html_escape
 
 from .. import analysis, data, replay, report, video_source
@@ -121,8 +123,15 @@ def create_app() -> Flask:
                         "note": nm.get("limitation", "")})
         gate_info = {"mode": nlp_gate.mode(), "allowlisted": len(nlp_gate.allowlist())}
         meta = m.get("meta", {})
-        stamp = (f"آخر تدريب: {meta.get('generated_at', '')} · sklearn {meta.get('sklearn', '')} · "
-                 f"البيانات: {meta.get('data_source', '')} · القاعدة: {meta.get('split_rule', '')}")
+        # كل قيمة لاتينية أو رقمية بتتلف في bdi dir=ltr، وإلا الترتيب في فقرة RTL
+        # بيعكس الطابع الزمني ورقم الإصدار ويطلعوا مش مفهومين
+        def ltr(v):
+            return Markup('<bdi dir="ltr">{}</bdi>').format(v)
+
+        stamp = Markup(
+            "آخر تدريب: {} · sklearn {} · البيانات: {} · القاعدة: {}").format(
+            ltr(meta.get("generated_at", "")), ltr(meta.get("sklearn", "")),
+            ltr(meta.get("data_source", "")), ltr(meta.get("split_rule", "")))
         return render_template("model.html", cards=cards, charts=charts, nlp=nlp, meta=stamp,
                                gate=gate_info)
 
@@ -161,7 +170,7 @@ def create_app() -> Flask:
                     except SystemExit as e:
                         return Response(f"<meta charset=utf-8><body dir=rtl style='font-family:sans-serif;padding:20px'>{e}</body>", 400)
                     try:
-                        doc, _ = report.build_html(sc, for_team, "")
+                        doc, _ = report.build_html(sc, for_team, datetime.now().strftime("%Y-%m-%d %H:%M"))
                     except nlp_gate.ArabicQualityError as e:
                         # البوابة وقفت التقرير: بنعرض المخالفة بالجملة بتاعتها بدل صفحة فاضية
                         body = ("<meta charset=utf-8><body dir=rtl style='font-family:sans-serif;padding:20px;line-height:1.9'>"
