@@ -117,7 +117,11 @@ class VisionPipeline:
         if len(wp) < 40:
             return False, float("inf")
         S = np.diag([0.5, 0.5, 1.0])
-        err = reprojection_error_m(S @ self.H, wp)
+        try:
+            err = reprojection_error_m(S @ self.H, wp)
+        except np.linalg.LinAlgError:
+            # مصفوفة شاذة = الهوموجرافي مش صالح للإطار ده، مش سبب لوقف التحليل كله
+            return False, float("inf")
         return bool(err <= self.cfg.max_reproj_err_m), float(err)
 
     def _propagate(self, frame: np.ndarray) -> None:

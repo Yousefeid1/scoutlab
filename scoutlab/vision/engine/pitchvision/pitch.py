@@ -429,7 +429,10 @@ def reprojection_error_m(H_img2pitch: np.ndarray, white_pts: np.ndarray) -> floa
     projected template point. A rough but honest per-frame quality number."""
     if len(white_pts) == 0:
         return float("inf")
-    uv = pitch_to_pixel(H_img2pitch, _TEMPLATE_ALL)
+    try:
+        uv = pitch_to_pixel(H_img2pitch, _TEMPLATE_ALL)
+    except np.linalg.LinAlgError:
+        return float("inf")
     uv = uv[~np.isnan(uv[:, 0])]
     inside = ((uv[:, 0] > 0) & (uv[:, 0] < 4000) & (uv[:, 1] > 0) & (uv[:, 1] < 4000))
     uv = uv[inside]
