@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}تقرير سكاوتنج | ScoutLab{% endblock %}
+{% block nav_report %}on{% endblock %}
+{% block body %}
+<h1>تقرير سكاوتنج</h1>
+<p class="muted" style="margin-top:0">التقرير بيطلع من مباريات الخصم قبل تاريخ المباراة الجاية، وكل رقم فيه معاه أساسه وثقته.</p>
+<div class="panel form">
+  <h3>إعداد التقرير</h3>
+  <label>البطولة</label><select id="comp"></select>
+  <label>الفريق المراد تحليله (الخصم الجاي)</label><select id="team"></select>
+  <div class="two">
+    <div><label>فريقك (اختياري، للعنوان)</label><input id="forteam" placeholder="مثلًا Egypt"></div>
+    <div><label>استخدم المباريات قبل تاريخ (اختياري)</label><input id="before" placeholder="2024-01-28"></div>
+  </div>
+  <p class="muted">أول تقرير لبطولة مش محسوبة مسبقًا ممكن ياخد من 30 ثانية لدقيقتين على الاستضافة المجانية.</p>
+  <button id="go">اعمل التقرير</button>
+</div>
+<style>
+.form{max-width:640px}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.form .two{grid-template-columns:1fr}}
+</style>
+<script>
+const $=id=>document.getElementById(id);
+fetch('/api/competitions').then(r=>r.json()).then(cs=>{
+  $('comp').innerHTML=cs.map(c=>`<option value="${c.competition}|${c.season}" ${c.competition=={{default.competition}}&&c.season=={{default.season}}?'selected':''}>${c.name}</option>`).join('');
+  loadTeams();
+});
+function loadTeams(){const [c,s]=$('comp').value.split('|');
+  fetch(`/api/teams?competition=${c}&season=${s}`).then(r=>r.json()).then(ts=>{$('team').innerHTML=ts.map(t=>`<option>${t}</option>`).join('');});}
+$('comp').onchange=loadTeams;
+$('go').onclick=()=>{const [c,s]=$('comp').value.split('|');
+  const q=new URLSearchParams({competition:c,season:s,team:$('team').value});
+  if($('forteam').value)q.set('for_team',$('forteam').value); if($('before').value)q.set('before',$('before').value);
+  $('go').textContent='جاري التحليل...'; location.href='/report/view?'+q;};
+</script>
+{% endblock %}

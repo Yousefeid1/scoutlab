@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>غرفة التحليل</h1>
+<p class="muted" style="margin-top:0">محرك تحليل على داتا StatsBomb المفتوحة: صفحة مباراة بالفيديو الحقيقي والتتبع والعدّادات، وتقرير سكاوتنج عربي على الخصم الجاي.</p>
+
+<div class="mgrid">
+  <a class="panel act" href="/replay">
+    <h3>المباراة</h3>
+    <div class="big num">الفيديو</div>
+    <p>الفيديو الحقيقي هو الصفحة. جنبه عدّادات حيّة، ومقارنة ظاهرة مع الأحداث المسجّلة بإيد، ونقاط الضعف.</p>
+    <span class="go">افتح صفحة المباراة ←</span>
+  </a>
+  <a class="panel act" href="/report">
+    <h3>تقرير سكاوتنج</h3>
+    <div class="big num">PDF</div>
+    <p>اختار بطولة وفريق: أنماطهم، نقاط الضعف مرتبة بتأثيرها على النتيجة، وخطة مقترحة بأرقامها.</p>
+    <span class="go">اعمل تقرير ←</span>
+  </a>
+</div>
+
+<div class="honest" style="margin-top:6px">
+  <b>اللي الوحدة لسه مش قادرة عليه:</b> على 40 ثانية من نهائي 2018، الفيديو لقى 4 تمريرات مقابل 17 مسجّلة بإيد (recall 24%)،
+  ومواقع الملعب منحرفة 30 إلى 35 وحدة، ومفيش أسماء لاعبين. الأرقام دي معروضة على صفحة المباراة نفسها، مش مخبّاة.
+</div>
+
+{% if samples %}<h2 class="sec" id="samples">تقارير جاهزة</h2>
+<div class="panel samples">{% for s in samples %}<a href="/samples/{{ s }}"><bdi dir="ltr">{{ s }}</bdi></a>{% endfor %}</div>{% endif %}
+
+<style>
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.panel.act{display:block;color:var(--tx);padding:20px;transition:border-color .15s}
+.panel.act:hover{border-color:var(--ok);text-decoration:none}
+.panel.act .big{font-size:34px;color:var(--ok);margin:2px 0 8px;letter-spacing:-.03em}
+.panel.act p{margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.8}
+.panel.act .go{font-size:13px;color:var(--tx);border-bottom:1px solid var(--line);padding-bottom:2px}
+.samples{display:flex;flex-direction:column;gap:10px}
+.samples a{font-size:13px;color:var(--mut)}
+@media(max-width:760px){.mgrid{grid-template-columns:1fr}}
+</style>
+{% endblock %}

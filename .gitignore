@@ -1,0 +1,6 @@
+data_cache/
+out/
+__pycache__/
+video_data/
+*.pyc
+.env

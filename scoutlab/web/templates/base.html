@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ScoutLab{% endblock %}</title>
+<style>{% include "theme.css" %}</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">ScoutLab ⚽</a>
+  <nav>
+    <a href="/replay" class="{% block nav_match %}{% endblock %}">المباراة</a>
+    <a href="/report" class="{% block nav_report %}{% endblock %}">تقرير سكاوتنج</a>
+    <a href="/#samples">تقارير جاهزة</a>
+  </nav>
+</header>
+<main>{% block body %}{% endblock %}</main>
+<footer class="foot">
+  مصدر البيانات: StatsBomb Open Data. التحليل من إنتاج ScoutLab وليس بالضرورة رأي StatsBomb. للدراسة والتعلم فقط.
+</footer>
+</body></html>

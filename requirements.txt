@@ -1,0 +1,6 @@
+flask>=3.0,<4
+gunicorn>=22
+matplotlib>=3.8
+numpy>=1.26
+arabic-reshaper>=3.0
+python-bidi>=0.5

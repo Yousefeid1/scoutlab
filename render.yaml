@@ -1,0 +1,21 @@
+# Blueprint بتاع Render: النشر بضغطة واحدة من https://render.com/deploy?repo=<رابط المستودع>
+# الخطة المجانية: 512 ميجا رام، أقل من CPU واحد، وبتنام بعد 15 دقيقة من غير زوار.
+services:
+  - type: web
+    name: scoutlab
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 1 --threads 4 -t 300 -b 0.0.0.0:$PORT scoutlab.web:app
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: SCOUTLAB_CACHE
+        value: /tmp/scoutlab_cache
+      - key: MPLCONFIGDIR
+        value: /tmp/mpl
+      - key: PYTHONUNBUFFERED
+        value: "1"

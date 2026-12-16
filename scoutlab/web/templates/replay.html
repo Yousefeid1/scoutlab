@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}المباراة | ScoutLab{% endblock %}
+{% block nav_match %}on{% endblock %}
+{% block body %}
+<style>
+.statusbar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut);padding:2px 0 12px;flex-wrap:wrap}
+.mhead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:14px 0 16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.mhead .side{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:700}
+.mhead .mid{display:flex;align-items:baseline;gap:14px}
+.mhead .sc{font-size:38px;line-height:1}
+.mhead .clk{font-size:20px}
+.mhead .fm{font-size:11.5px;color:var(--dim);font-weight:400;letter-spacing:.05em;margin-top:4px;display:block}
+.mgrid{display:grid;grid-template-columns:290px minmax(0,1fr) 336px;gap:14px;align-items:start}
+.mgrid>*{min-width:0}
+.rail{background:var(--pan);border:1px solid var(--line);padding:14px 16px}
+.rail>h3,.side>h3{margin:0 0 10px;font-size:11px;font-weight:400;letter-spacing:.15em;color:var(--dim)}
+.rail .legend{display:flex;gap:12px;font-size:11px;color:var(--dim);margin-bottom:6px;flex-wrap:wrap}
+.rail .legend span{display:flex;align-items:center;gap:5px}
+table.st{width:100%}
+table.st tr{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+table.st td{border:0;padding:0;font-size:14px}
+table.st td.l{grid-column:1/-1;order:-1;font-size:11px;color:var(--dim);letter-spacing:.05em;margin-bottom:3px}
+table.st td.v{font-family:"NMono";font-weight:700;font-size:26px;line-height:1.1;letter-spacing:-.02em}
+table.st td.v:last-child{text-align:left;color:var(--mut)}
+table.st tr.dim td.v{opacity:.45;font-size:20px}
+.stage{background:var(--pan);border:1px solid var(--line);padding:14px 16px}
+.side{background:var(--pan);border:1px solid var(--line);padding:14px 16px}
+#vwrap{position:relative;line-height:0;background:#000;overflow:hidden;border:1px solid var(--line)}
+#vwrap video{width:100%;height:auto;display:block}
+#vwrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vwait{background:var(--pan2);border:1px dashed var(--line);padding:18px;text-align:center}
+.vwait .box{aspect-ratio:16/9;max-height:240px;margin:0 auto 10px;background:#000;color:var(--mut);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;border:1px solid var(--line)}
+.chk{display:flex;gap:8px;justify-content:center;align-items:center;font-size:13px;margin:3px 0}
+.ok{color:var(--ok)}.no{color:var(--warn)}
+#eval table{margin-top:6px}
+#eval{overflow-x:auto}
+#eval .cap{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.8}
+.note{font-size:12.5px;color:var(--mut);line-height:1.8}
+.warnbox{background:#1A0F12;border:1px solid #5A2430;border-right:4px solid var(--warn);
+  padding:10px 13px;font-size:13px;color:#F0DDE0;margin:0 0 12px}
+input[type=range]{width:100%;accent-color:var(--ok);padding:0;background:none;border:0}
+.rate{display:inline-block;min-width:2.6em;text-align:center;font-family:'NMono';font-weight:700;
+  padding:1px 6px;border-radius:2px;color:#08120E}
+table.pl{width:100%}
+table.pl td,table.pl th{text-align:center}
+table.pl td:first-child,table.pl th:first-child{text-align:right}
+.feed div{padding:6px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.feed .goal{color:var(--warn);font-weight:700}
+.ins{border-right:3px solid var(--dim);padding:8px 12px;margin:8px 0;background:var(--pan2);font-size:13px;line-height:1.8}
+.ins.threat{border-color:var(--warn)}.ins.weak{border-color:var(--ok)}
+svg{width:100%;height:auto;display:block}
+details{margin-top:10px}summary{cursor:pointer;color:var(--ok);font-weight:700;font-size:13px}
+.below{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.below>*{min-width:0}
+@media(max-width:1100px){
+  .mgrid{grid-template-columns:minmax(0,1fr) 320px}
+  .rail{grid-column:1/-1;order:2;display:block;padding:10px 0 0;background:none;border:0}
+  .stage{order:1}
+  .side{order:3}
+  .rail>h3,.rail .legend{margin:0 0 6px}
+  .rail table.st{display:flex;gap:0;overflow-x:auto;border-top:1px solid var(--line)}
+  .rail table.st tr{flex:0 0 auto;min-width:118px;border-bottom:0;border-left:1px solid var(--line2);padding:10px 12px}
+  table.st td.v{font-size:26px}
+}
+@media(max-width:760px){
+  .mgrid{grid-template-columns:1fr}
+  .side{order:3}
+  .mhead{gap:10px}
+  .mhead .sc{font-size:30px}
+  .below{grid-template-columns:1fr}
+  .stage{padding:10px}
+  table.st td.v{font-size:26px}
+}
+</style>
+
+<h1 style="font-size:19px;margin:0 0 2px">صفحة المباراة</h1>
+<div class="statusbar" id="statusbar"><span class="muted">بيتحقق من مصدر الفيديو...</span></div>
+
+<div class="mhead">
+  <div><div class="side"><span class="chip fr"></span><span id="hn">-</span></div><span class="fm" id="hf">التشكيل: —</span></div>
+  <div class="mid"><span class="sc num" id="sc">- : -</span><span class="clk num" id="clk">--:--</span></div>
+  <div style="text-align:left"><div class="side"><span id="an">-</span><span class="chip chk"><i></i><i></i><i></i><i></i></span></div><span class="fm" id="af">التشكيل: —</span></div>
+</div>
+
+<div id="vlimits" class="honest" style="display:none"></div>
+
+<div class="mgrid">
+  <div class="rail" id="vidcard-rail">
+    <h3>العدّادات</h3>
+    <div class="legend"><span><span class="chip fr"></span> فرنسا</span><span><span class="chip chk"><i></i><i></i><i></i><i></i></span> كرواتيا</span></div>
+    <div id="cnote" class="warnbox" style="display:none"></div>
+    <table class="st" id="stats"></table>
+    <div id="ballspeed" class="note" style="margin-top:10px">سرعة الكرة: —</div>
+    <div id="basis" class="note" style="margin-top:4px"></div>
+  </div>
+
+  <div class="stage">
+    <div id="vwait" class="vwait">
+      <div class="box">⏳ في انتظار مصدر الفيديو</div>
+      <p><b>الصفحة شغالة، بس مفيش فيديو متوصّل لسه.</b> أول ما وحدة الفيديو تحط مخرجاتها في المكان الصحيح، المباراة الحقيقية هتشتغل هنا ومعاها مربعات التتبع، والعدّادات جنبها هتتحدّث لحظيًا. مفيش رسمة ملعب بديلة.</p>
+      <div id="vchecks"></div>
+      <p class="note">المكان: <bdi>video_data/&lt;key&gt;/</bdi> ويحتوي <bdi>manifest.json</bdi> و<bdi>match.mp4</bdi> و<bdi>events.json</bdi> و<bdi>tracking.json</bdi>. العقد كامل في <bdi>docs/VIDEO_CONTRACT.md</bdi>.</p>
+      <button class="alt" id="vrecheck">إعادة الفحص</button>
+    </div>
+    <div id="vready" style="display:none">
+      <div id="vsyn" class="warnbox" style="display:none"><b>مصدر تجريبي صناعي:</b> فيديو وتتبع مولّدين لاختبار الصفحة، مش مباراة حقيقية.</div>
+      <div id="vwrap"><video id="vid" controls playsinline preload="auto"></video><canvas id="ov"></canvas></div>
+      <div class="note" style="margin-top:8px">المربعات = لاعبين (أزرق: صاحب الأرض، أحمر: الضيف). شفافية أقل وخط متقطّع = ثقة منخفضة. الدايرة الصفرا = الكرة.</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin:10px 0 4px">
+        <input type="checkbox" id="ovtoggle" style="width:auto"> ارسم مربعات التتبع بتاعتنا فوق الفيديو
+        <span class="muted" id="ovnote"></span></label>
+      <div class="note" id="scalenote"></div>
+      <div id="eval" style="margin-top:14px"></div>
+      <label style="margin-top:12px">أقل ثقة مقبولة للحدث: <b class="num" id="mcv">0.00</b></label>
+      <input type="range" id="minconf" min="0" max="100" value="0">
+      <div class="note" id="vstream" style="margin-top:6px"></div>
+      <div class="note" id="vref"></div>
+    </div>
+  </div>
+
+  <div class="side">
+    <h3>نقاط الضعف والاستنتاجات</h3>
+    <select id="focus" style="width:auto;display:inline-block;margin-bottom:10px"></select>
+    <div id="ins"><div class="note">بينتظر الفيديو.</div></div>
+    <div class="note" style="margin-top:8px">الاستنتاجات بتبدأ بعد 15 دقيقة لعب وبتتقارن بمتوسط فرق البطولة، وثقتها منخفضة لحد ما العينة تكبر.</div>
+  </div>
+</div>
+
+<div class="below">
+  <div class="panel"><h3>xG التراكمي</h3><svg id="xg" viewBox="0 0 300 120"></svg></div>
+  <div class="panel"><h3>أحداث مهمة</h3><div class="feed" id="feed"></div></div>
+</div>
+
+<div class="panel"><h3>تقييم اللاعبين (لحد اللحظة دي)</h3>
+  <div class="two eq" id="ratings"><div class="note">بينتظر الفيديو.</div></div>
+  <div class="note" style="margin-top:8px">التقييم من صيغة ScoutLab مبسطة بتعتمد على الأحداث (تمريرات، تقدّم، فرص، دفاع، خسارة كرة) وبيبدأ من 6.0.
+  <b>مش تقييم رسمي ومش معايَر لسه</b>، وبيعتمد على جودة أحداث الفيديو. الصيغة في <bdi>scoutlab/ratings.py</bdi>.</div></div>
+
+<details class="panel"><summary>إيه معنى كل رقم؟</summary>
+<p class="note" style="margin-top:8px"><b>تمريرات</b>: ناجحة من إجمالي المحاولات (من أحداث الفيديو). <b>تسديدات</b> و<b>xG</b>: xG احتمال إن التسديدة تبقى هدف.
+<b>مراوغات</b>: ناجحة من المحاولات. <b>سرعة الكرة</b>: من تتبع الكرة بإحداثيات الملعب (لو التتبع مش بيدّي إحداثيات الملعب بنكتب إنها غير متاحة).
+<b>PPDA</b>: تمريرات الخصم لكل تدخل دفاعي، أقل = ضغط أقوى. الشرح الكامل في <bdi>docs/EXPLAINED_AR.md</bdi>.</p></details>
+
+<script>
+const $=id=>document.getElementById(id);
+let vscale=1,showOv=true,vkey=null,vman=null,vtrack=null,vready=false,vBusy=false,vTimer=null,raf=null,minConf=0.0,vsince=0,home='',away='',maxBall=0,lastS=null;
+$('vrecheck').onclick=()=>loadVideo();$('focus').onchange=()=>{if(lastS)renderInsights(lastS)};
+loadVideo();
+async function loadVideo(){
+ let st=await (await fetch('/api/video/status')).json();
+ if(st.status!='ready'&&st.available&&st.available.length){st=await (await fetch('/api/video/status?key='+encodeURIComponent(st.available[0]))).json();}
+ if(st.status!='ready'){vready=false;$('vwait').style.display='block';$('vready').style.display='none';
+  $('statusbar').innerHTML='<b>الحالة:</b> <span class="pill" style="background:#d99a00">في انتظار مصدر الفيديو</span> العدّادات والتقييمات هتشتغل أول ما الفيديو يتوصّل.';
+  $('vchecks').innerHTML=st.checks.map(c=>`<div class="chk"><span class="${c.ok?'ok':'no'}">${c.ok?'✔':'✖'}</span><span>${c.name}</span>${c.ok?'':'<span class="pill">ناقص</span>'}</div>`).join('');
+  emptyCounters();return;}
+ vkey=st.key;vman=st.manifest;vready=true;$('vwait').style.display='none';$('vready').style.display='block';
+ $('statusbar').innerHTML='<b>الحالة:</b> <span class="pill" style="background:#2d7d46">الفيديو متوصّل</span> '+(vman.synthetic?'(مصدر تجريبي)':'');
+ $('vsyn').style.display=vman.synthetic?'block':'none';
+ showOv=!vman.overlay_in_video;$('ovtoggle').checked=showOv;$('ovtoggle').onchange=()=>{showOv=$('ovtoggle').checked};
+ $('ovnote').textContent=vman.overlay_in_video?'(الفيديو نفسه فيه تتبع مرسوم، فمخفي هنا لتفادي التكرار)':'';
+ home=vman.home;away=vman.away;$('hn').textContent=home;$('an').textContent=away;
+ $('focus').innerHTML=`<option>${home}</option><option>${away}</option>`;
+ const v=$('vid');v.src=`/api/video/file/${vkey}/${vman.video}`;
+ vtrack=(await (await fetch(`/api/video/file/${vkey}/${vman.tracking}`)).json()).frames||[];
+ v.onloadedmetadata=()=>{const n=vtrack.length;if(n>2&&v.duration){const dt=(vtrack[n-1].t-vtrack[0].t)/(n-1);const cover=vtrack[n-1].t+dt;vscale=v.duration/cover;if(Math.abs(vscale-1)<0.03)vscale=1;
+  $('scalenote').textContent=vscale==1?'':`مدة الفيديو ${v.duration.toFixed(1)} ث والتتبع بيغطي ${cover.toFixed(1)} ث (الفيديو اتكتب بإطارات أسرع من التحليل)، فالصفحة بتوزّع الزمن بالتناسب: الفيديو أسرع ${(1/vscale).toFixed(2)} مرة من الزمن الحقيقي.`;}};
+ v.onseeked=()=>{vsince=0;$('feed').innerHTML='';pollVideo()};v.onpause=()=>pollVideo();
+ startLoops();
+ const vt=+(new URLSearchParams(location.hash.slice(1)).get('vt')||0);if(vt)v.currentTime=vt;else pollVideo();}
+function emptyCounters(){const L=[['passes','تمريرات'],['shots','تسديدات'],['xg','xG'],['dribbles','مراوغات'],['ppda','PPDA'],['press','Pressures']];
+ $('stats').innerHTML=L.map(([k,l])=>`<tr class="dim"><td class="v">—</td><td class="l">${l}</td><td class="v">—</td></tr>`).join('');}
+function srcT(){const v=$('vid');const ft=v.currentTime/vscale;return ((vtrack&&vtrack[0]&&vtrack[0].video_s!=null)?vtrack[0].video_s:0)+ft;}
+function gameT(vs){const a=(vman.sync&&vman.sync.anchors)||[{video_s:0,game_s:0}];
+ if(a.length==1)return a[0].game_s+(vs-a[0].video_s);
+ for(let i=a.length-1;i>=0;i--){if(vs>=a[i].video_s){const n=a[i+1];if(!n)return a[i].game_s+(vs-a[i].video_s);return a[i].game_s+(vs-a[i].video_s)*(n.game_s-a[i].game_s)/(n.video_s-a[i].video_s);}}return a[0].game_s;}
+function startLoops(){stopLoops();vTimer=setInterval(pollVideo,1000);const loop=()=>{drawOverlay();ballSpeed();raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);}
+function stopLoops(){clearInterval(vTimer);if(raf)cancelAnimationFrame(raf);}
+$('minconf').oninput=()=>{minConf=$('minconf').value/100;$('mcv').textContent=minConf.toFixed(2);vsince=0;$('feed').innerHTML='';pollVideo();};
+function frameAt(t){let lo=0,hi=vtrack.length-1;if(hi<0)return null;while(lo<hi){const m=(lo+hi)>>1;if(vtrack[m].t<t)lo=m+1;else hi=m;}
+ let f=vtrack[lo];if(lo>0&&Math.abs(vtrack[lo-1].t-t)<Math.abs(f.t-t))f=vtrack[lo-1];return Math.abs(f.t-t)>0.5?null:f;}
+function ballSpeed(){if(!vready)return;const t=$('vid').currentTime/vscale,a=frameAt(t-0.4),b=frameAt(t);
+ if(!a||!b||!a.ball||!b.ball||!a.ball.pitch||!b.ball.pitch||b.t<=a.t){ $('ballspeed').textContent=(vtrack&&vtrack.some(f=>f.ball&&f.ball.pitch))?'سرعة الكرة: —':'سرعة الكرة: غير متاحة (التتبع مبعتش إحداثيات الملعب، محتاجة homography)';return;}
+ const d=Math.hypot(b.ball.pitch.x-a.ball.pitch.x,b.ball.pitch.y-a.ball.pitch.y)*0.9144,v=d/(b.t-a.t)*3.6,c=Math.min(a.ball.conf??1,b.ball.conf??1);
+ if(c>=minConf&&v<160)maxBall=Math.max(maxBall,v);$('ballspeed').innerHTML=`سرعة الكرة الآن: <b>${v.toFixed(0)}</b> كم/س | الأعلى: <b>${maxBall.toFixed(0)}</b> كم/س <span class="muted">(ثقة التتبع ${(c*100).toFixed(0)}%)</span>`+((lastS&&lastS.calibration&&!lastS.calibration.trusted)?'<div style="color:#c8382f">غير موثوقة: '+(function(o){return Array.isArray(o)?('مواقع الملعب منحرفة '+o[0]+' إلى '+o[1]+' وحدة'):'المعايرة مش موثوقة';})(lastS.calibration.position_offset_units)+' (شوف الحدود فوق).</div>':'');}
+async function pollVideo(){if(!vready||vBusy)return;vBusy=true;
+ try{const q=new URLSearchParams({key:vkey,t:gameT(srcT()),since:vsince,min_conf:minConf});
+  const s=await (await fetch('/api/video/state?'+q)).json();if(s.status!='ready'){vBusy=false;return;}
+  vsince=s.t;lastS=s;render(s);
+ }catch(e){console.error(e)}vBusy=false;}
+const STATS=[['passes','تمريرات'],['shots','تسديدات'],['xg','xG'],['dribbles','مراوغات'],['pass_share','حصة التمريرات %'],['ppda','PPDA (أقل=أقوى)'],['press','Pressures'],['press_regain','استرجاع الضغط %'],['loss_own_half','خسارة في نصفه'],['box_entries','دخول المنطقة'],['corners','ركنيات'],['fouls','أخطاء']];
+function val(t,k){if(k=="passes")return `${t.passes}`;if(k=='dribbles')return `${t.dribbles_ok}/${t.dribbles}`;return t[k]??'-'}
+function bd(x){return '<bdi dir="ltr">'+x+'</bdi>';}
+function fm(tl,tm){const vf=(lastS&&lastS.formations||[]).find(x=>x.team&&tm&&x.team===tm);
+ const base=(!tl||!tl.length)?'التشكيل: غير مسجّل (مجهول)':(function(){const last=tl[tl.length-1];const seq=tl.map(x=>x.formation).filter((f,i,a)=>i==0||f!=a[i-1]);
+  return 'التشكيل: '+bd(last.formation)+(seq.length>1?' (اتغيّر: '+seq.map(bd).join(' ← ')+')':'');})();
+ return base+(vf?' · الفيديو: '+bd(vf.formation)+' (مستنتج)':'');}
+function render(s){const H=s.teams[s.home],A=s.teams[s.away];$('hf').innerHTML=fm(H.formation,s.home);$('af').innerHTML=fm(A.formation,s.away);renderLimits(s);
+ $('clk').textContent=s.clock;$('sc').textContent=`${s.score[s.home]} - ${s.score[s.away]}`;
+ $('stats').innerHTML=STATS.map(([k,l])=>`<tr><td class="v">${val(H,k)}</td><td class="l">${l}</td><td class="v">${val(A,k)}</td></tr>`).join('');
+ $('basis').textContent='PPDA: '+(H.basis.ppda||'-')+' | '+(A.basis.ppda||'-');
+ const sm=H.stream;if(sm)$('vstream').textContent=`أحداث مقبولة ${sm.kept} من ${sm.events_in} | مرفوضة لثقة قليلة ${sm.dropped_low_confidence} | غير صالحة ${sm.n_invalid}`;
+ if(s.reference)$('vref').innerHTML='<b>مقارنة عدّ بالأحداث المسجّلة بإيد (StatsBomb):</b> '+[s.home,s.away].map(t=>`${t}: تسديدات ${s.teams[t].shots} (مرجع ${s.reference[t].shots})، تمريرات ${s.teams[t].passes} (مرجع ${s.reference[t].passes})`).join(' | ')+'. مقارنة عدّ بس، مش رقم دقة رسمي.';
+ renderEval(s);
+ const f=s.feed.map(e=>`<div class="${e.kind}">${e.min}' ${e.team}: ${e.text}${e.conf!==undefined?` <span class="pill">ثقة ${e.conf}</span>`:''}</div>`).reverse().join('');if(f)$('feed').innerHTML=f+$('feed').innerHTML;
+ while($('feed').children.length>30)$('feed').lastChild.remove();
+ if(!s.teams[s.home].players.length&&!s.teams[s.away].players.length){$('ratings').innerHTML='<div class="muted">مفيش تقييم لاعبين من الفيديو: اللاعبين من غير أسماء أو أرقام قمصان (مفيش OCR لرقم القميص بعد) ومفيش تشكيل معلن في الأحداث.</div>';}else $('ratings').innerHTML=[s.home,s.away].map(t=>`<div><b>${t}</b><table class="pl"><tr><th>اللاعب</th><th>د</th><th>تمرير</th><th>تسديد</th><th>مراوغة</th><th>تقييم</th></tr>${s.teams[t].players.slice(0,11).map(p=>`<tr><td>${p.name.split(' ').slice(0,1).join(' ')+' '+p.name.split(' ').slice(-1)}</td><td>${p.min}</td><td>${p.passes_ok}/${p.passes}</td><td>${p.shots}</td><td>${p.dribbles_ok}/${p.dribbles}</td><td><span class="rate" style="background:${p.rating>=7.5?'#2d7d46':p.rating>=6?'#12355b':'#c8382f'}">${p.rating.toFixed(1)}</span></td></tr>`).join('')}</table></div>`).join('');
+ drawXG(s);renderInsights(s);}
+function pc(x){return x==null?'—':Math.round(x*100)+'%'}
+function renderLimits(s){const L=(s.limits||[]).slice(),K=(s.known_limits||[]).slice();
+ if(!L.length&&!K.length){$('vlimits').style.display='none';return;}
+ $('vlimits').style.display='block';
+ $('vlimits').innerHTML='<b>حدود معروفة لمخرجات الفيديو الحالية:</b><ul style="margin:4px 0">'+L.map(x=>`<li>${x}</li>`).join('')+(K.length?'<li><b>ملاحظات وحدة الفيديو:</b> '+K.join(' | ')+'</li>':'')+'</ul>';}
+function renderEval(s){const el=$('eval');const rows=(s.evaluation&&s.evaluation.rows)||[];
+ const pass=rows.find(r=>r.type=='Pass'),worst=rows.slice().sort((a,b)=>((b.reference-b.matched)-(a.reference-a.matched))||(b.reference-a.reference))[0],pick=pass&&pass.reference>0?pass:worst;
+ if(pick&&pick.reference>0){$('cnote').style.display='block';$('cnote').innerHTML=`<b>العدّادات ناقصة:</b> الفيديو لقى ${pick.video} حدث ${pick.type} مقابل ${pick.reference} مسجّلة بإيد في نفس الفترة (التطابق ${pick.matched}). ماتعتبرش الأرقام دي عدّ كامل للمباراة.`;}else $('cnote').style.display='none';
+ if(!s.evaluation){el.innerHTML='<b>مقارنة بالأحداث المسجّلة بإيد:</b> <span class="muted">مش متاحة لهذا المصدر (مفيش match_id حقيقي).</span>';return;}
+ const ev=s.evaluation,vi=s.vision,w=ev.window||[0,0];
+ let h='<b>أرقام الفيديو مقابل الأحداث المسجّلة بإيد (StatsBomb) في نفس الفترة، من '+Math.round(w[0])+' إلى '+Math.round(w[1])+' ثانية:</b>'+
+ '<table class="pl" style="margin-top:6px"><tr><th>نوع الحدث</th><th>الفيديو</th><th>المسجّل بإيد</th><th>متطابق</th><th>precision</th><th>recall</th></tr>'+
+ rows.map(r=>`<tr><td>${r.type}</td><td>${r.video}</td><td>${r.reference}</td><td>${r.matched}</td><td>${pc(r.precision)}</td><td>${pc(r.recall)}</td></tr>`).join('')+'</table>'+
+ `<div class="muted">${ev.note||''}</div>`;
+ if(vi&&vi.counts){const map={pass:'Pass',shot:'Shot',dribble:'Dribble',possession_change:'Ball Recovery'};const cc=[],diff=[];
+  for(const k of Object.keys(map)){const n=vi.counts[k];if(n==null)continue;const r=rows.find(x=>x.type==map[k]);if(!r)continue;cc.push(`${map[k]}: ${n} / ${r.video}`);if(n!==r.video)diff.push(map[k]);}
+  if(cc.length)h+='<div class="muted" style="margin-top:4px">عدّ الوحدة الداخلي مقابل الأحداث اللي بعتتها: '+cc.join(' | ')+(diff.length?' <b style="color:#c8382f">(فرق في '+diff.join('، ')+' — العدّ الداخلي مش مطابق للأحداث المرسلة)</b>':'')+'</div>';}
+ const un=(s.formations||[]).filter(f=>!f.team);
+ if(un.length)h+='<div class="muted" style="margin-top:6px"><b>تشكيل مستنتج من التتبع (مش معلن، ومش مربوط بفريق في الـ manifest):</b> '+un.map(f=>`<bdi dir="ltr">${f.formation}</bdi> (ثقة حسابية ${f.confidence})`).join(' | ')+'</div>';
+ el.innerHTML=h;}
+function renderInsights(s){const fo=$('focus').value||s.home;const ins=s.teams[fo].insights;
+ $('ins').innerHTML=ins.length?ins.map(i=>`<div class="ins ${i.kind}"><b>${i.kind=='threat'?'خطر':i.kind=='weak'?'نقطة ضعف':'سمة'}:</b> ${i.obs}<br><b>التصرف:</b> ${i.rec}<br><span class="muted">${i.basis}</span></div>`).join(''):'<div class="muted">لسه بدري: محتاجين 15 دقيقة لعب على الأقل قبل أي استنتاج.</div>';}
+function drawXG(s){const mx=Math.max(0.5,...[s.home,s.away].flatMap(t=>s.xg_line[t].map(p=>p[1])));let g='<line x1="20" y1="100" x2="295" y2="100" stroke="#aaa"/><line x1="20" y1="10" x2="20" y2="100" stroke="#aaa"/>';
+ const maxm=Math.max(10,s.t/60);
+ for(const [tm,c] of [[s.home,'#12355b'],[s.away,'#c8382f']]){const pts=[[0,0],...s.xg_line[tm],[s.t/60,(s.xg_line[tm].slice(-1)[0]||[0,0])[1]]];
+  g+=`<polyline fill="none" stroke="${c}" stroke-width="2" points="${pts.map(p=>`${20+p[0]/maxm*275},${100-p[1]/mx*88}`).join(' ')}"/>`}
+ g+=`<text x="22" y="14" font-size="9" fill="#666" direction="ltr">${mx.toFixed(1)}</text><text x="260" y="114" font-size="9" fill="#666">${Math.round(maxm)}'</text>`;$('xg').innerHTML=g;}
+function drawOverlay(){const v=$('vid'),c=$('ov');if(!vtrack||!v.videoWidth)return;
+ const W=c.clientWidth,H=c.clientHeight;if(c.width!=W||c.height!=H){c.width=W;c.height=H}
+ const g=c.getContext('2d');g.clearRect(0,0,W,H);if(!showOv)return;const f=frameAt(v.currentTime/vscale);if(!f)return;
+ for(const p of f.players||[]){const col=p.team=='home'?'31,111,235':p.team=='away'?'229,72,77':'120,130,140';const a=0.35+0.65*(p.conf??1);
+  g.strokeStyle=`rgba(${col},${a})`;g.lineWidth=2;g.setLineDash((p.conf??1)<minConf?[4,3]:[]);
+  const w=(p.w||0.03)*W,h=(p.h||0.07)*H,x=p.x*W-w/2,y=p.y*H-h/2;g.strokeRect(x,y,w,h);
+  g.fillStyle=`rgba(${col},${a})`;g.font='11px sans-serif';g.fillText((p.jersey??p.id)+((p.conf??1)<0.6?' ?':''),x,y-3);}
+ if(f.ball){g.setLineDash([]);g.fillStyle=`rgba(255,200,0,${0.4+0.6*(f.ball.conf??1)})`;g.beginPath();g.arc(f.ball.x*W,f.ball.y*H,5,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=1;g.stroke();}}
+</script>
+{% endblock %}
