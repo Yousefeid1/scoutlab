@@ -1,100 +1,37 @@
 {
- "note": "أرقام العرض التجريبي المقاسة على أول 18 ثانية من مباراة نيوزيلندا ضد كندا (كأس العالم للسيدات تحت 17 سنة 2018، CC BY-SA 4.0). المقطع نفسه في assets/demo_u17_nzcan.mp4 ومصدره في ATTRIBUTION.md.",
- "source": "2018 FIFA U-17 Women's World Cup, New Zealand v Canada, first 18 s, CC BY-SA 4.0, analysed offline on CPU at 4 fps",
- "counts": {
-  "pass": 0,
-  "shot": 0,
-  "possession_change": 0,
-  "dribble": 0
- },
- "ball_speed": {
-  "mean_mps": null,
-  "note": "مش محسوبة: مفيش إحداثيات ملعب في المقطع ده"
- },
- "calibration": {
-  "frames_calibrated": 0,
-  "frames_analysed": 72,
-  "note": "الكاميرا في المدرجات مش بتدي خطوط ملعب كافية، فإحداثيات الملعب مش متاحة على المقطع ده، وبالتالي مفيش سرعة كرة ولا مسافات ولا أحداث تمرير/تسديد. ده حد المحرك على تصوير المدرجات، مش رقم اتظبط."
- },
- "timing": {
-  "ms_per_frame": 99.5,
-  "realtime_factor": 2.47
- },
- "honest_limits": "اللي بيتشاف في العرض: اكتشاف اللاعبين والتتبع وتقسيم الفريقين بالألوان. اللي مش موجود: إحداثيات الملعب والأحداث. أرقام دقة الأحداث على مباراة كاملة في docs/ACCURACY.md.",
- "detection": {
-  "players_per_frame_typical": 12,
-  "ball_visible": "متقطع: الكرة بتظهر في لقطات وتغيب في غيرها"
- },
+ "note": "أرقام العرض التجريبي المقاسة على أول 16 ثانية من مباراة نيوزيلندا ضد كندا (كأس العالم للسيدات تحت 17 سنة 2018). المقطع نفسه في assets/demo_u17_nzcan.mp4 ومصدره ورخصته في assets/ATTRIBUTION.md.",
+ "source": "2018 FIFA U-17 Women's World Cup, New Zealand v Canada, first 16 s, CC BY-SA 4.0, analysed offline on CPU at 4 fps",
+ "clip": {"file": "demo_u17_nzcan.mp4", "duration_s": 16.0, "source_fps": 5, "source_frames": 80,
+          "width": 960, "analysed_fps": 4},
  "frames_analysed": 64,
- "players_per_frame": {
-  "median": 10.0,
-  "min": 7,
-  "max": 13,
-  "mean": 10.3
- },
- "teams": {
-  "separated": 2,
-  "per_frame": {
-   "-1": 3.62,
-   "0": 5.09,
-   "1": 1.58
-  }
- },
- "ball": {
-  "frames_reported": 64,
-  "frames_analysed": 64,
-  "share": 1.0,
-  "interpolated": 0
- },
+ "calibration": {"frames_calibrated": 0, "frames_analysed": 64,
+                 "note": "الكاميرا في المدرجات مش بتدي خطوط ملعب كافية، فإحداثيات الملعب مش متاحة على المقطع ده، وبالتالي مفيش سرعة كرة ولا مسافات ولا أحداث تمرير/تسديد. ده حد المحرك على تصوير المدرجات، مش رقم اتظبط."},
+ "players_per_frame": {"median": 10, "mean": 10.3, "min": 7, "max": 13},
+ "teams": {"separated": 2,
+           "per_frame": {"0": 5.09, "1": 1.58, "-1": 3.62},
+           "note": "التقسيم بلون القميص (Lab). اللاعبين اللي مفيش لهم لون قميص مقروء بيتسجلوا -1 مش بيتخمنوا."},
+ "ball": {"frames_reported": 64, "frames_analysed": 64, "share": 1.0, "interpolated": 0,
+          "distinct_positions": 64,
+          "note": "الكرة اتتبعها في 64 إطار من 64، وكل إطار له موضع مختلف، ومفيش إطار واحد معوَّض."},
+ "possession_available": false,
+ "possession_share": null,
+ "team_label_coverage": {"0": 5.09, "1": 1.58, "-1": 3.62},
+ "possession_reason": "تصنيف الفريقين غير متوازن على المقطع ده (5.09 مقابل 1.58 لاعب في الإطار، و3.62 من غير لون)، فالنسبة مش منشورة.",
+ "timing": {"ms_per_frame": 99.5, "realtime_factor": 2.47},
  "events_available": false,
  "events_reason": "إحداثيات الملعب مش متاحة على التصوير ده (0 من 64 إطار)، وبالتالي التمريرات والتسديدات وسرعة الكرة مش محسوبة — مش إنها صفر.",
  "image_space": {
   "frames_analysed": 64,
-  "ball_visible": {
-   "frames": 64,
-   "of": 64,
-   "share": 1.0
-  },
-  "players_per_frame": {
-   "mean": 10.3,
-   "median": 10.0,
-   "min": 7,
-   "max": 13
-  },
-  "players_per_team_per_frame": {
-   "-1": 3.62,
-   "0": 5.09,
-   "1": 1.58
-  },
-  "possession_share": {
-   "0": 0.925,
-   "1": 0.075
-  },
-  "possession_team_names": {
-   "1": "الفريق الأحمر",
-   "0": "الفريق الأبيض"
-  },
+  "ball_visible": {"frames": 64, "of": 64, "share": 1.0},
+  "players_per_frame": {"mean": 10.3, "median": 10, "min": 7, "max": 13},
+  "players_per_team_per_frame": {"-1": 3.62, "0": 5.09, "1": 1.58},
+  "possession_share": null,
+  "possession_available": false,
+  "team_label_coverage": {"0": 5.09, "1": 1.58, "-1": 3.62},
   "possession_frames": 40,
   "unassigned_possession_frames": 24,
   "note": "تقدير من مساحة الصورة: أقرب لاعب للكرة وأي فريق، مش أحداث StatsBomb. مفيش تمريرات ولا تسديدات ولا مسافات بالمتر هنا.",
   "method": "nearest player to the ball in image space, per frame, then aggregated by team"
  },
- "possession_share": null,
- "possession_team_names": {
-  "ar": {
-   "0": "الفريق الأبيض",
-   "1": "الفريق الأحمر"
-  },
-  "en": {
-   "0": "the white team",
-   "1": "the red team"
-  }
- },
- "possession_available": false,
- "team_label_coverage": {
-  "0": 5.09,
-  "1": 1.58,
-  "-1": 3.62
- },
- "possession_reason": "تصنيف الفريقين غير متوازن على المقطع ده، فالنسبة مش منشورة"
+ "honest_limits": "اللي بيتشاف في العرض: اكتشاف اللاعبين والتتبع والكرة وتقسيم الفريقين بالألوان. اللي مش موجود: إحداثيات الملعب والأحداث ونسبة استحواذ منشورة (حاجز التغطية رافض). أرقام دقة الأحداث على مباراة كاملة في docs/ACCURACY.md."
 }

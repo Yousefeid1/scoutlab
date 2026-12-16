@@ -27,7 +27,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "ctrl.stop": "إيقاف",
 
         "limits.head": "الحدود الحقيقية",
-        "limits.demo": "العرض التجريبي: أول 18 ثانية من مباراة نيوزيلندا ضد كندا (كأس العالم للسيدات تحت 17 سنة 2018)، المقطع مرخّص CC BY-SA 4.0 ومصدره مذكور في assets/ATTRIBUTION.md، ومحلَّل بمحرك الرؤية نفسه. اللي بيتشاف: صندوق على كل لاعب والكرة وتقسيم الفريقين. اللي مش موجود: إحداثيات الملعب على التصوير ده، وبالتالي مفيش سرعة كرة ولا تمريرات ولا تسديدات — والرقم اللي على الصفحة بيقول كده.",
+        "limits.demo": "العرض التجريبي: أول 16 ثانية من مباراة نيوزيلندا ضد كندا (كأس العالم للسيدات تحت 17 سنة 2018)، المقطع مرخّص CC BY-SA 4.0 ومصدره مذكور في assets/ATTRIBUTION.md، ومحلَّل بمحرك الرؤية نفسه. اللي بيتشاف: صندوق على كل لاعب والكرة وتقسيم الفريقين. اللي مش موجود: إحداثيات الملعب على التصوير ده، وبالتالي مفيش سرعة كرة ولا تمريرات ولا تسديدات — والرقم اللي على الصفحة بيقول كده.",
         "limits.upload": "الرفع: أقصى مدة 8 دقايق، وأقصى حجم 200 ميجا. الوقت المتوقع = مدة الفيديو × 0.6 على لابتوب عادي. الملف الأطول أو الأكبر بيترفض قبل التحليل، والسبب بيظهر على الصفحة.",
         "limits.share": "مشاركة الشاشة: بتتحلّل 4 إطارات في الثانية، فالتأخير حوالي ثانيتين. لازم تفتح الصفحة على https أو localhost وتختار التاب اللي شغّال عليه الفيديو.",
         "limits.host": "السيرفر المجاني اللي التطبيق شغال عليه مش بيقدر يشغّل وحدة الفيديو: محتاجة opencv و torch، وده أكبر من 512 ميجا رام. العرض التجريبي والرفع والمشاركة كلهم بيشتغلوا على جهازك بأمر واحد، والصفحة بتقولك إمتى الزرار متاح ومش متاح.",
@@ -106,7 +106,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "ctrl.stop": "Stop",
 
         "limits.head": "The real limits",
-        "limits.demo": "Demo: the first 18 seconds of New Zealand v Canada (2018 U-17 Women's World Cup), licensed CC BY-SA 4.0 with its source in assets/ATTRIBUTION.md, analysed by the engine itself. What you see: a box on every player, the ball, and the two teams split by colour. What is missing: pitch coordinates on this footage, so no ball speed, no passes, no shots, and the number on the page says so.",
+        "limits.demo": "Demo: the first 16 seconds of New Zealand v Canada (2018 U-17 Women's World Cup), licensed CC BY-SA 4.0 with its source in assets/ATTRIBUTION.md, analysed by the engine itself. What you see: a box on every player, the ball, and the two teams split by colour. What is missing: pitch coordinates on this footage, so no ball speed, no passes, no shots, and the number on the page says so.",
         "limits.upload": "Upload: up to 8 minutes and up to 200 MB. Expected time = video length × 0.6 on an ordinary laptop. A longer or bigger file is rejected before analysis starts, and the reason appears on the page.",
         "limits.share": "Screen share: 4 frames per second are analysed, so the overlay trails by about 2 seconds. The page must be opened over https or on localhost, and you pick the tab playing the video.",
         "limits.host": "The free server this app runs on cannot run the vision module: it needs opencv and torch, which is more than 512 MB of RAM. Demo, upload and screen share all work on your machine with one command, and the page says whether each button is available rather than hiding it.",
