@@ -95,6 +95,51 @@ class TestChartPixels(unittest.TestCase):
         self.assertEqual(pr["modules"]["visual_order"]["has"]["to_visual"], True)
         self.assertTrue(pr["probe_png"]["sha256"])
 
+    def test_mode_probe_picks_visual_on_a_plain_drawer(self):
+        charts.TEXT_MODE["mode"] = None
+        res = charts.detect_text_mode()
+        self.assertEqual(res["mode"], "visual", res["scores"])
+        self.assertGreaterEqual(res["score"], 0.9, res["scores"])
+
+    def test_mode_probe_picks_raw_when_the_library_orders_and_shapes(self):
+        # بنحاكي مكتبة بتشكّل وترتّب بنفسها (matplotlib 3.11): الحل لازم يبقى "raw".
+        orig = charts._render_text
+        fake = lambda text, **kw: orig(charts.arabic_text.visual(text), **kw)  # noqa: E731
+        charts.TEXT_MODE["mode"] = None
+        try:
+            res = charts.detect_text_mode(renderer=fake)
+        finally:
+            charts.TEXT_MODE["mode"] = None
+        self.assertEqual(res["mode"], "raw", res["scores"])
+        self.assertGreaterEqual(res["score"], 0.9, res["scores"])
+
+    def test_gate_is_green_under_a_self_ordering_library(self):
+        # نفس بيئة الـrunner: المكتبة بتشكّل وترتّب. البوابة لازم تفضل خضرا.
+        orig = charts._render_text
+        fake = lambda text, **kw: orig(charts.arabic_text.visual(text), **kw)  # noqa: E731
+        charts.TEXT_MODE["mode"] = None
+        charts._render_text = fake
+        try:
+            res = charts.pixel_check()
+        finally:
+            charts._render_text = orig
+            charts.TEXT_MODE["mode"] = None
+        if not res["ok"]:
+            _announce("chart-pixels-self-ordering", res)
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(res["mode"], "raw", res)
+
+    def test_ar_follows_the_chosen_mode(self):
+        orig = dict(charts.TEXT_MODE)
+        try:
+            charts.TEXT_MODE.update({"mode": "raw"})
+            self.assertEqual(charts.ar("خسارة 41"), "خسارة 41")
+            charts.TEXT_MODE.update({"mode": "visual"})
+            self.assertEqual(charts.ar("خسارة 41"), A.visual("خسارة 41"))
+        finally:
+            charts.TEXT_MODE.update(orig)
+            charts.TEXT_MODE["mode"] = None
+
     def test_probe_png_is_a_png(self):
         png = charts.probe_png()
         self.assertTrue(png.startswith(b"\x89PNG"), png[:8])

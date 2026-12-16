@@ -159,6 +159,99 @@ def _col_height(mask: "np.ndarray", col: int, pad: int = 2) -> int:
     return int(ys.max() - ys.min() + 1) if len(ys) else 0
 
 
+FP_TEXT = "خسارة 41"
+
+
+def _reference_info() -> dict:
+    """حالة المسار المستقل (Pillow + Raqm/HarfBuzz) اللي بنقارن بيه."""
+    out = {"available": False, "pillow": None, "raqm": False, "harfbuzz": None, "fribidi": None}
+    try:
+        import PIL
+        from PIL import features
+        out["pillow"] = getattr(PIL, "__version__", "?")
+        out["raqm"] = bool(features.check("raqm"))
+        try:
+            out["harfbuzz"] = features.version("harfbuzz")
+        except Exception:  # noqa: BLE001
+            out["harfbuzz"] = None
+        try:
+            out["fribidi"] = features.version("fribidi")
+        except Exception:  # noqa: BLE001
+            out["fribidi"] = None
+        out["available"] = True
+    except Exception as e:  # noqa: BLE001
+        out["error"] = "%s: %s" % (type(e).__name__, e)
+    return out
+
+
+def _pillow_mask(text: str, size: int = 64, rtl: bool = True):
+    """يرسم النص بمسار مستقل تمامًا: Pillow، والتشكيل والترتيب بتاعه هو (Raqm)."""
+    from PIL import Image, ImageDraw, ImageFont
+    path = FONT_STATUS.get("resolved_file")
+    if not path:
+        return None
+    font = ImageFont.truetype(str(path), size)
+    w = int(size * max(6, len(text) * 2))
+    img = Image.new("L", (w, size * 3), 255)
+    d = ImageDraw.Draw(img)
+    kw = {"font": font, "fill": 0}
+    if rtl:
+        kw["direction"] = "rtl"
+    d.text((size, size), text, **kw)
+    return np.asarray(img) < 128
+
+
+def _profile(mask, bins: int = 256):
+    """بروفايل الحبر: مجموع الحبر في كل عمود، بعد قص الصندوق وتطبيعه."""
+    box = _ink_box(mask)
+    if box is None:
+        return None, None
+    x0, x1, y0, y1 = box
+    sub = mask[y0:y1 + 1, x0:x1 + 1]
+    cols = sub.sum(axis=0).astype(float)
+    edges = np.linspace(0, len(cols), bins + 1).astype(int)
+    prof = np.array([cols[edges[i]:max(edges[i] + 1, edges[i + 1])].mean()
+                     for i in range(bins)], dtype=float)
+    n = float(np.linalg.norm(prof))
+    if n == 0:
+        return None, None
+    aspect = float(x1 - x0 + 1) / float(y1 - y0 + 1)
+    return prof / n, aspect
+
+
+def fingerprint(text: str = FP_TEXT) -> dict:
+    """بصمة الشكل: نفس السطر من مسارين مستقلين، ومقارنة بروفايل الحبر.
+
+    matplotlib بيرسم الكودبوينتس زي ما هي (مفيش bidi جوّاه)، فلو نصّنا المرتّب وصل
+    صح لازم بروفايل الحبر يطابق اللي Pillow+Raqm بيرسمه من النص المنطقي. أي قلب أو
+    تفكيك بيكسر التطابق ده على أي نسخة من أي مكتبة.
+    """
+    info = _reference_info()
+    res: dict = {"reference": info, "text": text}
+    if not info["available"]:
+        res["ok"] = None
+        res["reason"] = "المرجع المستقل مش متاح على الجهاز ده"
+        return res
+    ref = _pillow_mask(text, rtl=info["raqm"])
+    mine = _ink(_render_text(ar(text), fontsize=18, figsize=(4.4, 0.9)))
+    if ref is None:
+        res["ok"] = None
+        res["reason"] = "مفيش خط محدد للرسم"
+        return res
+    p1, a1 = _profile(mine)
+    p2, a2 = _profile(ref)
+    if p1 is None or p2 is None:
+        res["ok"] = False
+        res["reason"] = "مفيش حبر في واحدة من الرسمتين"
+        return res
+    cos = float(np.dot(p1, p2))
+    da = abs(a1 - a2) / max(a1, a2)
+    res.update({"cosine": round(cos, 3), "aspect_mpl": round(a1, 3), "aspect_ref": round(a2, 3),
+                "aspect_delta": round(da, 3), "mode": "raqm-rtl" if info["raqm"] else "ltr-visual",
+                "ok": bool(cos >= 0.85 and da < 0.18)})
+    return res
+
+
 def pixel_check() -> dict:
     """يفحص الصورة المرسومة نفسها، مش النص الداخل.
 
@@ -167,7 +260,8 @@ def pixel_check() -> dict:
     - join: حرفين متصلين لازم يكونوا أضيق من ضعف الحرف الواحد (لو الخط بيرسم معزول بس)
     - differ: النص المرتّب لازم يختلف عن النص المنسّق غير المرتّب (لو الاتنين زي بعض، مفيش ترتيب)
     """
-    res: dict = {"ok": False, "order": None, "join": None, "differ": None}
+    res: dict = {"ok": False, "order": None, "join": None, "differ": None,
+                 "mode": text_mode()["mode"]}
     try:
         # 1) الترتيب: «اااااااب» المفروض تترسم والباء على الشمال (أقصر من الألف)
         m = _ink(_render_text(ar("اااااااب")))
@@ -183,24 +277,41 @@ def pixel_check() -> dict:
         # 2) الوصل: نفس الحرفين لازم يطلعوا أضيق لما يتوصلوا. بنقارن بالنسخة الخام
         # غير المنسّقة اللي بتترسم معزولة — أي تشكيل مش واصل للرسم بيطلع النسبة 1.0.
         shaped_pair = _ink_box(_ink(_render_text(ar("بب"))))
-        raw_pair = _ink_box(_ink(_render_text("بب")))
-        if shaped_pair and raw_pair:
+        raw_pair = _ink_box(_ink(_render_text("بب"))) if text_mode()["mode"] != "raw" else None
+        if raw_pair is None:
+            res["join"] = {"ok": None, "skipped": "المكتبة بتشكّل النص بنفسها في الوضع ده"}
+        elif shaped_pair and raw_pair:
             ws = shaped_pair[1] - shaped_pair[0] + 1
             wr = raw_pair[1] - raw_pair[0] + 1
             res["join"] = {"shaped_px": int(ws), "raw_px": int(wr),
                            "ratio": round(float(ws) / float(wr), 2),
                            "ok": bool(float(ws) / float(wr) < 0.85)}
-        # 3) الترتيب البصري لازم يغيّر النص فعلًا
-        s = "خسارة 41"
-        a = _ink(_render_text(ar(s)))
-        b = _ink(_render_text(arabic_text.shape(s)))
-        h = min(a.shape[0], b.shape[0]); w = min(a.shape[1], b.shape[1])
-        diff = float(np.abs(a[:h, :w].astype(float) - b[:h, :w].astype(float)).mean())
-        res["differ"] = {"mean_abs_diff": round(diff, 4), "ok": bool(diff > 0.002)}
+        # 3) الترتيب البصري لازم يغيّر النص فعلًا — معنى ده موجود بس لما إحنا اللي بنرتّب.
+        if text_mode()["mode"] == "raw":
+            res["differ"] = {"ok": None, "skipped": "المكتبة بترتّب بنفسها، الفحص مش منطبق"}
+        else:
+            s = "خسارة 41"
+            a = _ink(_render_text(ar(s)))
+            b = _ink(_render_text(arabic_text.shape(s)))
+            h = min(a.shape[0], b.shape[0]); w = min(a.shape[1], b.shape[1])
+            diff = float(np.abs(a[:h, :w].astype(float) - b[:h, :w].astype(float)).mean())
+            res["differ"] = {"mean_abs_diff": round(diff, 4), "ok": bool(diff > 0.002)}
+        # 4) بصمة الشكل مقابل مسار مستقل (Pillow + Raqm): لو الترتيب أو الوصل مش واصلين للرسم، دي بتقع.
+        try:
+            res["fingerprint"] = fingerprint()
+        except Exception as e:  # noqa: BLE001
+            res["fingerprint"] = {"ok": False, "reason": "%s: %s" % (type(e).__name__, e)}
     except Exception as e:  # noqa: BLE001
         res["reason"] = f"{type(e).__name__}: {e}"
         return res
-    res["ok"] = all(bool((res.get(k) or {}).get("ok")) for k in ("order", "join", "differ"))
+    checks = ("order", "join", "differ", "fingerprint")
+    verdict = []
+    for k in checks:
+        sub = res.get(k) or {}
+        if sub.get("ok") is None:      # فحص اتخطّى لسبب مذكور
+            continue
+        verdict.append(bool(sub.get("ok")))
+    res["ok"] = all(verdict) and bool(verdict)
     return res
 
 
@@ -269,6 +380,7 @@ def probe_report(label: str = "خسارة 41") -> dict:
         "visual_order_stats": dict(visual_order.STATS),
         "python": platform.python_version(),
         "matplotlib": matplotlib.__version__,
+        "text_mode": text_mode(),
         "sys_path": [str(x) for x in sys.path[:5]],
         "sources": _sources(),
         "modules": {"charts": _mod_info(sys.modules[__name__]),
@@ -285,6 +397,7 @@ def diagnostics() -> dict:
     except Exception as e:  # noqa: BLE001
         probe = {"error": "%s: %s" % (type(e).__name__, e)}
     return {"build_tag": BUILD_TAG, **FONT_STATUS, "library": _library_check(),
+            "text_mode": text_mode(),
             "pixels": pix, "pixel_ok": pix["ok"], "probe": probe,
             "ok_all": bool(FONT_STATUS.get("ok")) and pix["ok"]}
 
@@ -299,22 +412,86 @@ def gaussian_filter(H, sigma=1.0):
 
 AR_STATS = {"calls": 0, "identical_to_shaped": 0, "last": None}
 
+# matplotlib بيرسم الكودبوينتس زي ما هي، لكن من 3.11 بقى بيعمل shaping وbidi بنفسه.
+# فالنص اللي لازم يوصله بيختلف حسب النسخة. بدل ما نصدّق رقم نسخة، بنقيس:
+# بنرسم سطر معروف بثلاث طرق ونقارن كل واحدة بمرجع Pillow+Raqm، واللي بيطابق هو المسار.
+TEXT_MODES = ("visual", "shaped", "raw")
+TEXT_MODE: dict = {"mode": None, "score": None, "scores": {}, "ambiguous": None,
+                   "reference": None, "chosen_by": None}
+
+
+def _mode_fn(name: str):
+    if name == "visual":
+        return lambda t: visual_order.to_visual(arabic_text.shape(str(t)))
+    if name == "shaped":
+        return lambda t: arabic_text.shape(str(t))
+    return lambda t: str(t)
+
+
+def detect_text_mode(renderer=None, text: str = "خسارة 41") -> dict:
+    """يختار شكل النص اللي لازم يتبعت لـmatplotlib على الجهاز ده.
+
+    المرجع: Pillow + Raqm (shaping وbidi مستقلين تمامًا). بنرسم نفس السطر بثلاث طرق
+    ونقارن بروفايل الحبر، وأعلى تطابق هو اللي بيكسب. لو الفرق بين الأول والتاني صغير،
+    بنعتبره غامض وبنقولها في /health/charts بدل ما نخمّن في صمت.
+    """
+    renderer = renderer or _render_text
+    info = _reference_info()
+    out = dict(TEXT_MODE)
+    out["reference"] = info
+    if not info["available"]:
+        out.update({"mode": "visual", "chosen_by": "fallback:no-reference",
+                    "ambiguous": True, "scores": {}})
+        TEXT_MODE.update(out)
+        return out
+    ref = _pillow_mask(text, rtl=bool(info.get("raqm")))
+    p_ref, a_ref = _profile(ref) if ref is not None else (None, None)
+    if p_ref is None:
+        out.update({"mode": "visual", "chosen_by": "fallback:no-ink", "ambiguous": True})
+        TEXT_MODE.update(out)
+        return out
+    scores: dict = {}
+    for name in TEXT_MODES:
+        try:
+            mask = _ink(renderer(_mode_fn(name)(text), fontsize=18, figsize=(4.4, 0.9)))
+            prof, _ = _profile(mask)
+            scores[name] = round(float(np.dot(prof, p_ref)), 3) if prof is not None else 0.0
+        except Exception:  # noqa: BLE001
+            scores[name] = 0.0
+    # عند التعادل، "raw" أولا: أسلم مسار لما المكتبة بتعمل الشغل كله بنفسها.
+    pref = {"raw": 0, "shaped": 1, "visual": 2}
+    ranked = sorted(scores.items(), key=lambda kv: (-kv[1], pref[kv[0]]))
+    best, second = ranked[0], ranked[1]
+    out.update({"mode": best[0], "score": best[1], "scores": scores,
+                "ambiguous": bool(best[1] - second[1] < 0.05),
+                "chosen_by": "probe", "reference_aspect": round(a_ref, 3)})
+    TEXT_MODE.update(out)
+    return out
+
+
+def text_mode() -> dict:
+    if TEXT_MODE["mode"] is None:
+        detect_text_mode()
+    return TEXT_MODE
+
 
 def ar(s: str) -> str:
-    """نص جاهز للرسم: تشكيل من arabic_text + ترتيب بصري من visual_order.
+    """النص اللي بيتبعت لـmatplotlib: حسب اللي المكتبة بتعمله على الجهاز ده.
 
-    الترتيب بينده على visual_order مباشرة، مش على arabic_text.visual: لو نسخة قديمة
-    من arabic_text.py فضلت على السيرفر (اللي حصل فعلًا)، الرسم مايتأثرش بيها.
+    - visual (matplotlib <= 3.10): إحنا بنشكّل ونرتّب.
+    - shaped: المكتبة بترتّب بس، إحنا بنشكّل.
+    - raw (matplotlib >= 3.11): المكتبة بتشكّل وترتّب، فبنبعت النص المنطقي زي ما هو.
     """
     text = str(s)
-    shaped = arabic_text.shape(text)
-    out = visual_order.to_visual(shaped)
+    mode = text_mode()["mode"] or "visual"
+    out = _mode_fn(mode)(text)
     AR_STATS["calls"] += 1
-    if out == shaped and len({c for c in shaped if visual_order.is_arabic(c)}) > 1:
+    shaped = arabic_text.shape(text)
+    if mode == "visual" and out == shaped and len({ch for ch in shaped if visual_order.is_arabic(ch)}) > 1:
         AR_STATS["identical_to_shaped"] += 1
-        log.error("ar(): الترتيب رجّع النص المنسّق زي ما هو — العربي هيتترسم مقلوب. "
-                  "in=%s shaped=%s", text.encode("unicode_escape"), shaped.encode("unicode_escape"))
-    AR_STATS["last"] = {"input_cp": _cps(text), "shaped_cp": _cps(shaped), "out_cp": _cps(out)}
+        log.error("ar(): الترتيب رجّع النص المنسّق زي ما هو — العربي هيتترسم مقلوب. in=%s",
+                  text.encode("unicode_escape"))
+    AR_STATS["last"] = {"input_cp": _cps(text), "out_cp": _cps(out), "mode": mode}
     return out
 
 
