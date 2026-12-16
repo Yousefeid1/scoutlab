@@ -80,6 +80,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.rejected": "الملف مش مقبول: {reason}",
         "status.error": "خطأ: {msg}",
         "status.lost": "التحليل اتقطع: السيرفر نام أو أعاد التشغيل فالمهمة اللي كانت شغالة اختفت. ارفع المقطع تاني والسيرفر صاحي.",
+        "busy.job": "السيرفر بيحلّل مقطع دلوقتي. استنى لحد ما يخلص (الصفحة بتقولك لما يخلص) وبعد كده ارفع التاني: الجهاز المجاني ميقدرش يشغّل اتنين في نفس الوقت.",
+        "busy.share": "في مشاركة شاشة شغالة دلوقتي. وقّفها الأول وبعد كده ارفع المقطع.",
         "status.share_error": "تعذر بدء المشاركة: {msg}",
         "status.share_unsupported": "مشاركة الشاشة محتاجة متصفح بيسجّل الشاشة (Chrome أو Edge على الكمبيوتر) وصفحة على https أو localhost. المتصفح اللي انت فاتح عليه مش بيدعمها، عشان كده مفيش حاجة بتحصل.",
 
@@ -165,6 +167,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.rejected": "File not accepted: {reason}",
         "status.error": "Error: {msg}",
         "status.lost": "The analysis was cut off: the server slept or restarted, so the running job is gone. Upload the clip again while the server is awake.",
+        "busy.job": "The server is analysing a clip right now. Wait until it finishes (the page tells you when), then upload the next one: the free box cannot run two at once.",
+        "busy.share": "A screen share is running right now. Stop it first, then upload the clip.",
         "status.share_error": "Could not start sharing: {msg}",
         "status.share_unsupported": "Screen share needs a browser that captures the screen (Chrome or Edge on a desktop) on a page served over https or localhost. The browser you are using does not support it, so nothing happens.",
 

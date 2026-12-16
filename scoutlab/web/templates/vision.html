@@ -283,12 +283,24 @@ $('v-file').onchange = async () => {
   }
   setStatus('status.uploading');
   const fd = new FormData(); fd.append('file', f);
-  const res = await fetch('/api/vision/upload', { method: 'POST', body: fd });
-  const d = await res.json();
+  // مفيش رفع بيسكت: لو الطلب اتقطع أو خد أكتر من المهلة، الصفحة بتقول كده
+  let res;
+  try {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 300000);
+    res = await fetch('/api/vision/upload', { method: 'POST', body: fd, signal: ctl.signal });
+    clearTimeout(to);
+  } catch (e) {
+    setStatus('status.upload_failed');
+    return;
+  }
+  let d = {};
+  try { d = await res.json(); } catch (e) { d = {}; }
   if (!res.ok) {
     setStatus('status.rejected', { reason: d.reason_key ? t(d.reason_key, d.detail || {}) : ('HTTP ' + res.status) });
     return;
   }
+  if (!d.job_id) { setStatus('status.upload_failed'); return; }
   poll(d.job_id);
 };
 

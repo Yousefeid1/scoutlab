@@ -28,6 +28,13 @@ ENGINE_KEY = os.environ.get("SCOUTLAB_VISION_KEY", "")   # سر الـSpace ال
 _SESSIONS: dict[str, object] = {}
 
 
+def _share_active(window_s: float = 90.0) -> bool:
+    """في مشاركة شاشة بتستخدم المحرك دلوقتي؟"""
+    import time as _t
+    now = _t.time()
+    return any(now - getattr(s, "last_used", 0.0) < window_s for s in _SESSIONS.values())
+
+
 def _summary() -> dict:
     """أرقام العرض التجريبي المقاسة. مفيش فيديو في الريبو العام، الأرقام بس."""
     if DEMO_SUMMARY.exists():
@@ -139,6 +146,11 @@ def vision_upload():
     ok, why = live.available()
     if not ok:
         return jsonify({"reason_key": "why.local", "detail": why}), 503
+    busy = live.running_job()
+    if busy:
+        return jsonify({"reason_key": "busy.job", "detail": {"name": busy[1].get("name", "")}}), 409
+    if _share_active():
+        return jsonify({"reason_key": "busy.share"}), 409
     f = request.files.get("file")
     if f is None or not f.filename:
         return jsonify({"reason_key": "reject.empty"}), 400
@@ -196,6 +208,9 @@ def vision_frame():
     ok, why = live.available()
     if not ok:
         return jsonify({"reason_key": "why.local", "detail": why}), 503
+    busy = live.running_job()
+    if busy:
+        return jsonify({"reason_key": "busy.job", "detail": {"name": busy[1].get("name", "")}}), 409
     sid = request.args.get("session") or "default"
     data = request.get_data()
     if not data:

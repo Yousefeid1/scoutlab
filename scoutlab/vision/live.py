@@ -104,6 +104,14 @@ def purge_all() -> None:
     WORK.mkdir(parents=True, exist_ok=True)
 
 
+def running_job():
+    """أول مهمة شغالة دلوقتي، أو None. السيرفر المجاني ميقدرش يشغّل اتنين."""
+    for jid, job in JOBS.items():
+        if job.get("status") == "running":
+            return jid, job
+    return None
+
+
 def start_job(path: Path, name: str) -> str:
     purge()                           # بيمسح القديم بس، مش الملف الجديد
     job_id = uuid.uuid4().hex
@@ -141,6 +149,7 @@ class LiveSession:
         self.cfg = self.pipe.cfg
         self.clock = 0.0
         self.frames = 0
+        self.last_used = 0.0
 
     def step(self, frame):
         import cv2
@@ -150,6 +159,7 @@ class LiveSession:
 
         t0 = time.time()
         self.frames += 1
+        self.last_used = t0
         self.clock += 1.0 / self.cfg.fps
         pipe, clock = self.pipe, self.clock
         q = pipe.filter.score(frame, t=clock)
