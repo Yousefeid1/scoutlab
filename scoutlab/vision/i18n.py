@@ -32,6 +32,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "limits.share": "مشاركة الشاشة: بتتحلّل 4 إطارات في الثانية، فالتأخير حوالي ثانيتين. لازم تفتح الصفحة على https أو localhost وتختار التاب اللي شغّال عليه الفيديو.",
         "limits.host": "ده سيرفر مجاني بـ512 ميجا رام، والمحرك بيشتغل عليه بـONNX مش بـtorch عشان يدخل في المساحة: الذروة المقاسة 355 ميجا مع التطبيق شغال. عشان كده أداة مقاطع قصيرة، مش ماتش كامل 90 دقيقة، ومقطع واحد في المرة.",
         "limits.gpu": "كل الأرقام متقاسة على CPU، مش على كارت رسومات.",
+        "limits.cold": "السيرفر المجاني بينام لما ميبقاش فيه زوار. أول رفع بعد فترة سكون بياخد حوالي دقيقة زيادة قبل ما التحليل يبدأ، وبعد كده التحليل بنفس السرعة المكتوبة فوق.",
         "limits.retention": "الفيديو اللي بترفعه مش بيتحفظ: بيتحلل، وبيتمسح هو والملف المعلَّم بعد 30 دقيقة، وأي رفع جديد بيمسح اللي قبله. مفيش صفحة بتعرض فيديوهات حد تاني.",
 
         "stage.empty": "اختار واحد من التلاتة فوق. أول حاجة تشتغل على جهازك هي العرض التجريبي لو حطيت المقطع في مجلد video_data.",
@@ -76,6 +77,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.done": "خلص التحليل",
         "status.rejected": "الملف مش مقبول: {reason}",
         "status.error": "خطأ: {msg}",
+        "status.lost": "التحليل اتقطع: السيرفر نام أو أعاد التشغيل فالمهمة اللي كانت شغالة اختفت. ارفع المقطع تاني والسيرفر صاحي.",
         "status.share_error": "تعذر بدء المشاركة: {msg}",
 
         "why.demo_licence": "الفيديو مش في الريبو العام: حقوق البث مش بتسمح بإعادة نشره. حط الملف في video_data/<الاسم>/ وشغّل الأمر المحلي.",
@@ -112,6 +114,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "limits.share": "Screen share: 4 frames per second are analysed, so the overlay trails by about 2 seconds. The page must be opened over https or on localhost, and you pick the tab playing the video.",
         "limits.host": "This is a free 512 MB server, and the engine runs on ONNX rather than torch so it fits: measured peak 355 MB with the app running. That makes it a short-clip tool, not a 90-minute match, and one clip at a time.",
         "limits.gpu": "Every number was measured on a CPU, not on a graphics card.",
+        "limits.cold": "The free server sleeps when nobody visits. The first upload after a quiet spell takes about a minute longer before analysis starts; after that it runs at the speed stated above.",
         "limits.retention": "The video you upload is not kept: it is analysed, then it and the annotated output are deleted after 30 minutes, and any new upload clears the previous one. There is no page that lists anyone else's videos.",
 
         "stage.empty": "Pick one of the three above. The first thing that works on your machine is the demo, once the clip is in the video_data folder.",
@@ -156,6 +159,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.done": "Analysis finished",
         "status.rejected": "File not accepted: {reason}",
         "status.error": "Error: {msg}",
+        "status.lost": "The analysis was cut off: the server slept or restarted, so the running job is gone. Upload the clip again while the server is awake.",
         "status.share_error": "Could not start sharing: {msg}",
 
         "why.demo_licence": "The video is not in the public repo: broadcast rights do not allow redistribution. Put the file in video_data/<name>/ and run the local command.",

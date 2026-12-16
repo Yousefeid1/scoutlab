@@ -70,6 +70,7 @@
     <p data-i18n="limits.share"></p>
     <p data-i18n="limits.host"></p>
     <p data-i18n="limits.gpu"></p>
+    <p data-i18n="limits.cold"></p>
     <p data-i18n="limits.retention"></p>
     <div class="v-code" id="v-cmd"></div>
   </div>
@@ -290,7 +291,12 @@ $('v-file').onchange = async () => {
 };
 
 async function poll(jobId) {
-  const d = await fetch('/api/vision/job/' + jobId).then((r) => r.json());
+  const res = await fetch('/api/vision/job/' + jobId);
+  if (!res.ok) {
+    setStatus('status.lost');
+    return;
+  }
+  const d = await res.json();
   if (d.status === 'running') {
     setStatus('status.analysing', { elapsed: Math.round(d.elapsed_s) });
     setTimeout(() => poll(jobId), 2000);
