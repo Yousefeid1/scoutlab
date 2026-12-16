@@ -113,7 +113,7 @@ const LS_KEY = 'scoutlab.lang';
 const $ = (id) => document.getElementById(id);
 let L = 'ar', TABLES = {}, CFG = 'ar', LIMITS = {}, CMD = '';
 let statusKey = 'status.idle', statusVars = {}, calibKey = null, calibVars = {};
-let stream = null, timer = null, sending = false, videoEl = null, demoVideo = null, sessionId = 'v' + Date.now();
+let stream = null, timer = null, sending = false, videoEl = null, demoVideo = null, sessionId = 'v' + Date.now(), frameUrl = null;
 
 function t(key, vars) {
   let s = (TABLES[L] && TABLES[L][key]) || (TABLES[CFG] && TABLES[CFG][key]) || key;
@@ -318,12 +318,12 @@ async function poll(jobId) {
 
 $('v-share').onclick = () => {
   stopAll(); reset();
-  startShare().catch((e) => { setStatus('status.share_error', { msg: e.message }); stopAll(); });
+  startShare().catch((e) => { stopAll(); setStatus('status.share_error', { msg: e.message }); });
 };
 
 async function startShare() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.isSecureContext) {
-    setStatus('status.share_unsupported'); stopAll(); return;
+    stopAll(); setStatus('status.share_unsupported'); return;
   }
   setStatus('status.connecting');
   stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } });
@@ -352,15 +352,17 @@ async function sendFrame(canvas) {
       if (!res.ok) {
         let d = {};
         try { d = JSON.parse(await res.text()); } catch (err) { d = {}; }
-        setStatus('status.error', { msg: d.reason_key ? t(d.reason_key) : ('HTTP ' + res.status) });
         stopAll();
+        setStatus('status.error', { msg: d.reason_key ? t(d.reason_key) : ('HTTP ' + res.status) });
         return;
       }
       const meta = JSON.parse(res.headers.get('X-Vision-Meta') || '{}');
       const buf = await res.blob();
       let img = $('v-stage').querySelector('img.annotated');
       if (!img) { img = document.createElement('img'); img.className = 'annotated'; setStage(img); }
-      img.src = URL.createObjectURL(buf);
+      if (frameUrl) URL.revokeObjectURL(frameUrl);
+      frameUrl = URL.createObjectURL(buf);
+      img.src = frameUrl;
       $('v-timing').textContent = t('timing.live', { ms: meta.latency_ms, players: meta.players });
       $('v-speed').textContent = meta.ball_speed_mps ? meta.ball_speed_mps.toFixed(1) : '—';
       setCalib(meta.calibrated ? 'calib.ok' : 'calib.no');
