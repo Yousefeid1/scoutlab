@@ -178,7 +178,8 @@ def _reference_info() -> dict:
             out["fribidi"] = features.version("fribidi")
         except Exception:  # noqa: BLE001
             out["fribidi"] = None
-        out["available"] = True
+        # من غير Raqm، Pillow بيرسم LTR بس، فالمرجع بيبقى غلط — بنعتبره مش متاح.
+        out["available"] = bool(out["raqm"])
     except Exception as e:  # noqa: BLE001
         out["error"] = "%s: %s" % (type(e).__name__, e)
     return out
@@ -398,6 +399,7 @@ def diagnostics() -> dict:
         probe = {"error": "%s: %s" % (type(e).__name__, e)}
     return {"build_tag": BUILD_TAG, **FONT_STATUS, "library": _library_check(),
             "text_mode": text_mode(),
+            "degraded": bool((_reference_info() or {}).get("available") is False),
             "pixels": pix, "pixel_ok": pix["ok"], "probe": probe,
             "ok_all": bool(FONT_STATUS.get("ok")) and pix["ok"]}
 
@@ -440,8 +442,15 @@ def detect_text_mode(renderer=None, text: str = "خسارة 41") -> dict:
     out = dict(TEXT_MODE)
     out["reference"] = info
     if not info["available"]:
-        out.update({"mode": "visual", "chosen_by": "fallback:no-reference",
-                    "ambiguous": True, "scores": {}})
+        # مفيش مرجع مستقل على الجهاز ده. بنرجع لقاعدة النسخة المعلومة، وبنقولها.
+        try:
+            parts = [int(x) for x in matplotlib.__version__.split(".")[:2]]
+        except Exception:  # noqa: BLE001
+            parts = [0, 0]
+        mode = "raw" if tuple(parts) >= (3, 11) else "visual"
+        out.update({"mode": mode, "chosen_by": "fallback:version", "degraded": True,
+                    "ambiguous": True, "scores": {},
+                    "reason": "مفيش Pillow+Raqm على الجهاز، فالاختيار بقاعدة نسخة matplotlib"})
         TEXT_MODE.update(out)
         return out
     ref = _pillow_mask(text, rtl=bool(info.get("raqm")))
