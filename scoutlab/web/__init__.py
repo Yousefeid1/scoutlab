@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-from datetime import datetime
 import os
 import threading
 from pathlib import Path
@@ -128,10 +127,21 @@ def create_app() -> Flask:
         def ltr(v):
             return Markup('<bdi dir="ltr">{}</bdi>').format(v)
 
+        def cairo(iso: str) -> str:
+            """الطابع الزمني في metrics.json مكتوب UTC؛ بنعرضه بتوقيت القاهرة."""
+            try:
+                from datetime import datetime
+                from zoneinfo import ZoneInfo
+                dtv = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+                return dtv.astimezone(ZoneInfo("Africa/Cairo")).strftime("%Y-%m-%d %H:%M")
+            except Exception:  # noqa: BLE001
+                return str(iso)
+
         stamp = Markup(
-            "آخر تدريب: {} · sklearn {} · البيانات: {} · القاعدة: {}").format(
-            ltr(meta.get("generated_at", "")), ltr(meta.get("sklearn", "")),
-            ltr(meta.get("data_source", "")), ltr(meta.get("split_rule", "")))
+            "آخر تدريب: {} بتوقيت القاهرة ({}) · sklearn {} · البيانات: {} · القاعدة: {}").format(
+            ltr(cairo(meta.get("generated_at", ""))), ltr("Africa/Cairo"),
+            ltr(meta.get("sklearn", "")), ltr(meta.get("data_source", "")),
+            ltr(meta.get("split_rule", "")))
         return render_template("model.html", cards=cards, charts=charts, nlp=nlp, meta=stamp,
                                gate=gate_info)
 
@@ -170,7 +180,7 @@ def create_app() -> Flask:
                     except SystemExit as e:
                         return Response(f"<meta charset=utf-8><body dir=rtl style='font-family:sans-serif;padding:20px'>{e}</body>", 400)
                     try:
-                        doc, _ = report.build_html(sc, for_team, datetime.now().strftime("%Y-%m-%d %H:%M"))
+                        doc, _ = report.build_html(sc, for_team)  # report.local_stamp() makes the Cairo timestamp
                     except nlp_gate.ArabicQualityError as e:
                         # البوابة وقفت التقرير: بنعرض المخالفة بالجملة بتاعتها بدل صفحة فاضية
                         body = ("<meta charset=utf-8><body dir=rtl style='font-family:sans-serif;padding:20px;line-height:1.9'>"

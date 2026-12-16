@@ -17,6 +17,26 @@ from .findings import CATALOG
 from .metrics import CH3, CH5, DEFINITIONS, merge_details
 
 LOGO = Path(__file__).resolve().parent.parent / "assets" / "statsbomb-logo.png"
+
+# التقرير بيتقري في القاهرة، فأي طابع زمني بيتعرض لازم يكون بتوقيت القاهرة ومكتوب
+# جنبه اسم المنطقة. zoneinfo مش إزاحة ثابتة، علشان التوقيت الصيفي لو رجع تاني.
+TZ_NAME = "Africa/Cairo"
+
+
+def local_stamp(moment=None) -> str:
+    """الوقت الحالي بتوقيت القاهرة زي 2026-12-16 20:40."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    try:
+        tz = ZoneInfo(TZ_NAME)
+    except Exception:  # noqa: BLE001 - لو مفيش tzdata نرجع UTC بدل ما نقع
+        tz = None
+    now = (moment or datetime.now(tz))
+    if tz is not None and now.tzinfo is None:
+        now = now.replace(tzinfo=tz)
+    if tz is not None:
+        now = now.astimezone(tz)
+    return now.strftime("%Y-%m-%d %H:%M")
 # كل نص بيتعرض على المستخدم بيمر من L، فبنجمعه علشان بوابة الجودة تفحص المصدر بالظبط
 # مش الـHTML (حدود الخلايا والوسوم بتخلق إنذارات غلط)
 _RENDERED: list[str] = []
@@ -514,7 +534,8 @@ def build_html(sc: Scout, for_team: str | None = None, generated: str = "") -> t
                  'التحليل والاستنتاجات دي من إنتاج ScoutLab ومش بالضرورة رأي StatsBomb. '
                  'البيانات متاحة للبحث والتعلم بموجب Public Data User Agreement من StatsBomb، '
                  'ولازم أي نشر لتحليل مبني عليها يذكر StatsBomb كمصدر ويحمل شعارها. '
-                 f'تاريخ الإنشاء: <bdi dir="ltr">{html.escape(str(generated))}</bdi>.</div>')
+                 f'تاريخ الإنشاء: <bdi dir="ltr">{html.escape(generated or local_stamp())}</bdi> '
+                 f'بتوقيت القاهرة (<bdi dir="ltr">{TZ_NAME}</bdi>).</div>')
     body = "\n".join(parts)
     body = _wrap_tables(body)
     doc = f'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{L(title)}</title><style>{CSS}</style></head><body>{body}</body></html>'

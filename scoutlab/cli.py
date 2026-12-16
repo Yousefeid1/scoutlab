@@ -25,8 +25,7 @@ def cmd_report(a):
     sc = analysis.run(a.competition, a.season, a.team, a.match_id, a.before, a.last)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    now = dt.date.today().isoformat()
-    doc, info = report.build_html(sc, a.for_team, now)
+    doc, info = report.build_html(sc, a.for_team)  # الطابع الزمني بيتولد جوه report بتوقيت القاهرة
     (out / "report.html").write_text(doc, encoding="utf-8")
     report.to_pdf(out / "report.html", out / "report.pdf")
     d = sc.derived
