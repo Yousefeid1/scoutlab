@@ -92,6 +92,7 @@ LAM_ALEF = {
 
 def shape(text: str) -> str:
     """يحوّل الحروف العربية لأشكالها المتصلة. النص غير العربي بيفضل زي ما هو."""
+    _STATS["shape"] += 1
     src = [c for c in str(text) if c not in TRANSPARENT]
     out: list[str] = []
     i = 0
@@ -126,35 +127,40 @@ def shape(text: str) -> str:
     return ''.join(out)
 
 
-def visual(text: str) -> str:
-    """الشكل اللي يترسم: تشكيل، وبعده ترتيب بصري RTL.
+# ---- الترتيب البصري (bidi) -------------------------------------------------
+# الكود انتقل لـvisual_order.py، والرسم بينادي عليه من هناك مباشرة. السبب: النسخة
+# اللي كانت هنا (python-bidi) كانت بترجّع النص زي ما هو على صندوق Render، والعربي
+# طلع مقلوب في كل الرسومات. الموديول ده بيفضل واجهة متوافقة للاختبارات والكود القديم.
 
-    بنستخدم python-bidi لو موجودة (بتعمل ترتيب UAX#9 كامل، بما فيه عكس الأقواس)؛
-    ولو مش موجودة بنعمل ترتيب بسيط: نقلب السطر ونرجّع مقاطع الأرقام/اللاتيني لمكانها.
-    """
-    shaped = shape(text)
-    try:
-        from bidi.algorithm import get_display
-        return get_display(shaped)
-    except Exception:  # noqa: BLE001
-        return _simple_visual(shaped)
+from . import visual_order  # noqa: E402
+
+MIRROR = visual_order.MIRROR
+_STATS = {"shape": 0, "visual": 0}
+
+
+def stats() -> dict:
+    """عدّادات: هل الترتيب اتنده فعلًا ولا لأ. بتتعرض في /health/charts."""
+    return {"shape_calls": _STATS["shape"], "visual_calls": _STATS["visual"],
+            "reorder_calls": visual_order.STATS["reorder"],
+            "to_visual_calls": visual_order.STATS["to_visual"]}
+
+
+def visual(text: str) -> str:
+    """الشكل اللي يترسم: تشكيل، وبعده ترتيب بصري. كله جوّه الكود، مفيش مكتبات."""
+    _STATS["visual"] += 1
+    return visual_order.to_visual(shape(str(text)))
+
+
+def _cls(ch: str, prev: str = '', nxt: str = '') -> str:
+    return visual_order.classify(ch, prev, nxt)
+
+
+def _levels(s: str):
+    return visual_order.levels(s)
 
 
 def _simple_visual(s: str) -> str:
-    """ترتيب بصري احتياطي: قلب السطر ثم إرجاع المقاطع اللاتينية/الرقمية لترتيبها."""
-    out = list(reversed(s))
-    i = 0
-    n = len(out)
-    while i < n:
-        if out[i].isascii() and (out[i].isalnum() or out[i] in '.,%+-'):
-            j = i
-            while j < n and out[j].isascii() and (out[j].isalnum() or out[j] in '.,%+-'):
-                j += 1
-            out[i:j] = list(reversed(out[i:j]))
-            i = j
-        else:
-            i += 1
-    return ''.join(out)
+    return visual_order.reorder(s)
 
 
 def selfcheck() -> tuple[bool, str]:

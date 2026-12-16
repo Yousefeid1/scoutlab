@@ -55,19 +55,39 @@ python -m scoutlab warm --competition <id> --season <id> --analysis
 رسومات matplotlib بتحتاج حاجتين مش موجودتين في صورة `python:3.11-slim` الافتراضية:
 خط فيه أشكال العرض العربية، وتشكيل الحروف (contextual shaping) قبل الرسم.
 
-- **الخط** مرفق مع المستودع في `assets/fonts/`، و`scoutlab/charts.py` بيربطه بالملف نفسه
-  (`FontProperties(fname=...)`) مش باسم العائلة، علشان مفيش احتمال matplotlib يختار خط تاني في صمت.
-- **التشكيل** بقى جوّه الكود (`scoutlab/arabic_text.py`) ومش معتمد على `arabic_reshaper`.
-  لو المكتبة اتشالت أو رجّعت النص زي ما هو، الرسمة تفضل صح.
-- لو التشكيل فشل لأي سبب، `charts.py` بيرمي `RuntimeError` وقت التشغيل بدل ما يرسم عربي مفكك.
+- **الخط** مرفق مع المستودع في `assets/fonts/`. `scoutlab/charts.py` بيسجّله وبيتحقق إنه
+  فيه أشكال العرض، ولو مش موجود بيرمي خطأ بدل ما يرسم عربي مفكك في صمت.
+- **التشكيل** جوّه `scoutlab/arabic_text.py`، و**الترتيب البصري** في `scoutlab/visual_order.py`.
+  الاتنين بايثون خالص، من غير أي مكتبة وقت الرسم. `python-bidi` اتشال من `requirements.txt`
+  بعد ما رجّع النص زي ما هو على صندوق النشر فطلع العربي مقلوب في كل الرسومات.
+- `charts.ar()` بينده على `visual_order.to_visual()` مباشرة، مش على `arabic_text.visual()`:
+  لو نسخة قديمة من `arabic_text.py` فضلت على السيرفر، الرسم مايتأثرش بيها. و`visual_order`
+  بيعمل فحص ذاتي وقت الاستيراد وبيرمي استثناء لو الترتيب رجّع النص زي ما هو.
+- `arabic-reshaper` فاضل في المتطلبات كمرجع للاختبارات بس، مش داخل في الرسم.
 
 **الفحص بعد أي نشر:**
 
 ```bash
-curl -s https://<app>.onrender.com/health/charts | python3 -m json.tool   # ok:true, shaping_ok:true
-curl -s -o /tmp/chart.png https://<app>.onrender.com/health/chart.png    # افتح الصورة: لازم «خسارة 41» متصلة
+curl -s -o /tmp/chart.png -w '%{http_code}\n' https://<app>.onrender.com/health/charts
+curl -s https://<app>.onrender.com/health/charts | python3 -m json.tool
+curl -s -o /tmp/probe.png https://<app>.onrender.com/health/chart.png   # افتح الصورة
 ```
 
-`/health/chart.png` بيرسم على السيرفر نفسه، فلو الصورة فيها حروف مفككة يبقى العيب في البيئة (خط ناقص) مش في الكود.
-`build_tag` في `/health/charts` هو بصمة ملفات الرسومات والخط، وهو داخل في مفتاح كاش التقارير — يعني تقرير قديم
-متولّد برسومات مكسورة مايتخدّمش بعد الإصلاح.
+`/health/charts` بيرجّع **200** لما كل حاجة سليمة و**503** لما الرسمة نفسها فيها عربي مفكك أو مقلوب،
+لأنه بيقيس البكسل مش النص: بيرسم ألف قبل باء ويتأكد إن الباء طلعت على الشمال، ويقارن عرض «بب»
+المتوصّلة بعرض «بب» الخام غير المنسّقة (النسبة لازم تقل عن 0.85، وأي تشكيل مش واصل للرسم بيطلعها 1.0)،
+ويتأكد إن الترتيب البصري غيّر الرسمة فعلًا.
+
+**لو رجع 503، اقرأ `probe` في نفس الرد قبل أي حاجة تانية.** فيه:
+
+| المفتاح | معناه |
+|---|---|
+| `modules.arabic_text.sha256` و`modules.visual_order.sha256` | بصمة محتوى الملف الشغال فعلًا على السيرفر. قارنها بالملفات في المستودع: لو مختلفة، النسخة اللي على السيرفر مش اللي في الريبو. |
+| `modules.arabic_text.has` | هل الموديول فيه `stats` و`to_visual`؟ لو `false` فالنسخة قديمة. |
+| `input_cp` / `shaped_cp` / `new_visual_cp` | كودبوينتس النص في كل مرحلة. لو `new_visual_cp` زي `shaped_cp` بالحرف، الترتيب مابيعملش حاجة. |
+| `module_visual_cp` و`new_vs_module_identical` | اللي `arabic_text.visual()` بيرجّعه فعليًا، وهل هو زي مسار الرسم الجديد. |
+| `variants` | نفس السطر مرسوم بأربع طرق (مرتّب / موديول / منسّق بس / خام) مع ارتفاع الحبر يمين وشمال وبصمة البكسل. |
+| `ar_stats` و`visual_order_stats` | عدّادات: هل الترتيب اتنده فعلًا ولا لأ. |
+| `probe_png.sha256` | بصمة صورة `/health/chart.png` وقت الطلب. لو الصورة اللي وصلتك ببصمة تانية، فيه كاش بينك وبين السيرفر. |
+
+`build_tag` في الرد هو بصمة sha256 لمحتوى `charts.py` و`arabic_text.py` و`visual_order.py`، وهو داخل في مفتاح كاش التقارير. (قبل كده كان `hash()` بتاع بايثون، وده بيتغيّر مع كل عملية فمش بيقيس حاجة.)

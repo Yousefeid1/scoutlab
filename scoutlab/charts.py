@@ -1,8 +1,11 @@
 """رسومات matplotlib بنص عربي (reshaper + bidi). كل رسمة بتحمل معلومة مش زينة."""
 from __future__ import annotations
 
+import hashlib
 import io
 import logging
+import platform
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -15,7 +18,7 @@ from matplotlib import font_manager
 from matplotlib.font_manager import FontProperties
 from matplotlib.patches import Rectangle
 
-from . import arabic_text
+from . import arabic_text, visual_order
 from .metrics import CH3, CH5
 
 log = logging.getLogger(__name__)
@@ -98,40 +101,192 @@ NAVY, RED, GREY, GREEN, GOLD = "#5B8DEF", "#E4556B", "#6E8A7C", "#45D6A4", "#E0B
 
 # بصمة بتتغير مع أي تعديل في كود الرسومات أو الخطوط؛ بتدخل في مفتاح كاش التقارير
 # علشان تقرير قديم متولّد برسومات مكسورة مايتخدّمش بعد الإصلاح.
-BUILD_TAG = "%s-%s" % (
-    abs(hash(Path(__file__).read_text(encoding="utf-8"))),
-    abs(hash((Path(__file__).with_name("arabic_text.py").read_text(encoding="utf-8"),
-              FONT_STATUS.get("resolved_file")))))
+def _file_sha(p: Path, n: int = 12) -> str:
+    """بصمة محتوى الملف. hashlib مش hash() لأن hash() بيتغيّر مع كل عملية بايثون."""
+    try:
+        return hashlib.sha256(Path(p).read_bytes()).hexdigest()[:n]
+    except OSError:
+        return "missing"
+
+
+BUILD_TAG = "%s-%s-%s" % (
+    _file_sha(Path(__file__)),
+    _file_sha(Path(__file__).with_name("arabic_text.py")),
+    _file_sha(Path(__file__).with_name("visual_order.py")))
 
 
 def _library_check() -> dict:
-    """بنسأل مكتبة التشكيل نفسها على الجهاز ده: بترجّع نفس النص ولا بتشكّله فعلًا؟
-
-    ده اللي بيبان في /health/charts، علشان لو البيئة اللي شغالة فيها المكتبة
-    بتعمل no-op نعرفها بقياس مش بتخمين.
-    """
-    out: dict = {"arabic_reshaper": None, "python_bidi": None,
-                 "reshape_noop": None, "bidi_available": None}
-    try:
-        import arabic_reshaper
-        out["arabic_reshaper"] = getattr(arabic_reshaper, "__version__", "unknown")
-        sample = "خسارة"
-        out["reshape_noop"] = arabic_reshaper.reshape(sample) == sample
-    except Exception as e:  # noqa: BLE001
-        out["arabic_reshaper"] = f"missing: {type(e).__name__}"
-    try:
-        import bidi
-        out["python_bidi"] = getattr(bidi, "__version__", "unknown")
-        from bidi.algorithm import get_display
-        out["bidi_available"] = get_display("abc") == "abc"
-    except Exception as e:  # noqa: BLE001
-        out["python_bidi"] = f"missing: {type(e).__name__}"
+    """المكتبات الخارجية بقت مش مستخدمة في الرسم. بنسجّل وجودها للمعلومة بس."""
+    out: dict = {"arabic_reshaper": None, "python_bidi": None, "used_for_rendering": False}
+    for key, mod in (("arabic_reshaper", "arabic_reshaper"), ("python_bidi", "bidi")):
+        try:
+            m = __import__(mod)
+            out[key] = getattr(m, "__version__", "installed")
+        except Exception as e:  # noqa: BLE001
+            out[key] = f"missing: {type(e).__name__}"
     return out
+
+
+def _render_text(text: str, fontsize: int = 22, figsize=(4.0, 1.0)) -> "np.ndarray":
+    """يرسم نص على خلفية بيضا ويرجّع مصفوفة البكسل (بدون PIL)."""
+    fig = plt.figure(figsize=figsize, dpi=100)
+    fig.patch.set_facecolor("#FFFFFF")
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_facecolor("#FFFFFF")
+    ax.axis("off")
+    ax.text(0.5, 0.5, text, ha="center", va="center", fontsize=fontsize,
+            color="#000000", fontproperties=FONT_PROP)
+    fig.canvas.draw()
+    arr = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()
+    plt.close(fig)
+    return arr
+
+
+def _ink(arr: "np.ndarray") -> "np.ndarray":
+    return arr.mean(axis=2) < 128
+
+
+def _ink_box(mask: "np.ndarray"):
+    ys, xs = np.where(mask)
+    if len(xs) == 0:
+        return None
+    return xs.min(), xs.max(), ys.min(), ys.max()
+
+
+def _col_height(mask: "np.ndarray", col: int, pad: int = 2) -> int:
+    seg = mask[:, max(0, col - pad): col + pad + 1]
+    ys = np.where(seg.any(axis=1))[0]
+    return int(ys.max() - ys.min() + 1) if len(ys) else 0
+
+
+def pixel_check() -> dict:
+    """يفحص الصورة المرسومة نفسها، مش النص الداخل.
+
+    كل الفحوص دي بتفشل لو التشكيل أو الترتيب البصري مش شغالين على الجهاز ده:
+    - order: ألف طويل قبل باء قصيرة -> المفروض الباء تطلع على الشمال (حبر أقل طولًا)
+    - join: حرفين متصلين لازم يكونوا أضيق من ضعف الحرف الواحد (لو الخط بيرسم معزول بس)
+    - differ: النص المرتّب لازم يختلف عن النص المنسّق غير المرتّب (لو الاتنين زي بعض، مفيش ترتيب)
+    """
+    res: dict = {"ok": False, "order": None, "join": None, "differ": None}
+    try:
+        # 1) الترتيب: «اااااااب» المفروض تترسم والباء على الشمال (أقصر من الألف)
+        m = _ink(_render_text(ar("اااااااب")))
+        box = _ink_box(m)
+        if box is None:
+            res["reason"] = "مفيش حبر في الرسمة"
+            return res
+        x0, x1 = box[0], box[1]
+        left_h = _col_height(m, x0 + 1)
+        right_h = _col_height(m, x1 - 1)
+        res["order"] = {"left_height": int(left_h), "right_height": int(right_h),
+                        "ok": bool(0 < left_h < right_h * 0.8)}
+        # 2) الوصل: نفس الحرفين لازم يطلعوا أضيق لما يتوصلوا. بنقارن بالنسخة الخام
+        # غير المنسّقة اللي بتترسم معزولة — أي تشكيل مش واصل للرسم بيطلع النسبة 1.0.
+        shaped_pair = _ink_box(_ink(_render_text(ar("بب"))))
+        raw_pair = _ink_box(_ink(_render_text("بب")))
+        if shaped_pair and raw_pair:
+            ws = shaped_pair[1] - shaped_pair[0] + 1
+            wr = raw_pair[1] - raw_pair[0] + 1
+            res["join"] = {"shaped_px": int(ws), "raw_px": int(wr),
+                           "ratio": round(float(ws) / float(wr), 2),
+                           "ok": bool(float(ws) / float(wr) < 0.85)}
+        # 3) الترتيب البصري لازم يغيّر النص فعلًا
+        s = "خسارة 41"
+        a = _ink(_render_text(ar(s)))
+        b = _ink(_render_text(arabic_text.shape(s)))
+        h = min(a.shape[0], b.shape[0]); w = min(a.shape[1], b.shape[1])
+        diff = float(np.abs(a[:h, :w].astype(float) - b[:h, :w].astype(float)).mean())
+        res["differ"] = {"mean_abs_diff": round(diff, 4), "ok": bool(diff > 0.002)}
+    except Exception as e:  # noqa: BLE001
+        res["reason"] = f"{type(e).__name__}: {e}"
+        return res
+    res["ok"] = all(bool((res.get(k) or {}).get("ok")) for k in ("order", "join", "differ"))
+    return res
+
+
+def _sources() -> dict:
+    """كود الدوال اللي بترسم النص زي ما هو على الجهاز ده — مش زي ما المفروض يكون."""
+    import inspect
+    out: dict = {}
+    for name, fn in (("arabic_text.visual", getattr(arabic_text, "visual", None)),
+                     ("arabic_text.shape", getattr(arabic_text, "shape", None)),
+                     ("visual_order.reorder", getattr(visual_order, "reorder", None)),
+                     ("charts.ar", ar)):
+        try:
+            out[name] = inspect.getsource(fn) if fn is not None else None
+        except Exception as e:  # noqa: BLE001
+            out[name] = "<%s: %s>" % (type(e).__name__, e)
+    return out
+
+
+def _mod_info(mod) -> dict:
+    """هوية الموديول اللي شغال فعلًا: مساره وبصمة محتواه، مش اسمه."""
+    p = Path(getattr(mod, "__file__", "") or "")
+    out = {"file": str(p), "exists": p.exists(),
+           "sha256": _file_sha(p, 16) if p.exists() else None,
+           "bytes": p.stat().st_size if p.exists() else None,
+           "has": {n: hasattr(mod, n) for n in
+                   ("visual", "shape", "_simple_visual", "to_visual", "stats")}}
+    return out
+
+
+def probe_report(label: str = "خسارة 41") -> dict:
+    """تشخيص بيتنفّذ على الجهاز نفسه: النص الداخل، الخارج، وهل الاتنين زي بعض.
+
+    بيرجّع كودبوينتس النص في كل مرحلة (علشان الأبجديّة تتشاف من غير ما نصدّق عيننا)،
+    وعدّادات نداء الترتيب، وبصمة ملفات الموديولات الشغالة، وبصمة صورة التحقيق.
+    """
+    text = str(label)
+    shaped = arabic_text.shape(text)
+    via_module = arabic_text.visual(text) if hasattr(arabic_text, "visual") else None
+    via_new = visual_order.to_visual(shaped)
+    variants: dict = {}
+    for name, s in (("new_ordered", via_new), ("module_visual", via_module),
+                    ("shaped_only", shaped), ("raw", text)):
+        if s is None:
+            continue
+        m = _ink(_render_text(s, fontsize=18, figsize=(4.2, 0.9)))
+        box = _ink_box(m)
+        variants[name] = {"ink_box": [int(v) for v in box] if box else None,
+                          "left_h": int(_col_height(m, box[0] + 1)) if box else None,
+                          "right_h": int(_col_height(m, box[1] - 1)) if box else None,
+                          "px_sha": hashlib.sha1(m.tobytes()).hexdigest()[:16]}
+    png = probe_png()
+    return {
+        "label": text,
+        "input_cp": _cps(text),
+        "shaped_cp": _cps(shaped),
+        "shape_has_forms": any(0xFE70 <= ord(ch) <= 0xFEFF for ch in shaped),
+        "module_visual_cp": _cps(via_module) if via_module is not None else None,
+        "module_visual_equals_input": (via_module == text) if via_module is not None else None,
+        "new_visual_cp": _cps(via_new),
+        "new_visual_equals_input": via_new == text,
+        "new_vs_module_identical": (via_new == via_module) if via_module is not None else None,
+        "variants": variants,
+        "probe_png": {"bytes": len(png), "sha256": hashlib.sha256(png).hexdigest()},
+        "ar_stats": dict(AR_STATS),
+        "arabic_text_stats": arabic_text.stats() if hasattr(arabic_text, "stats") else None,
+        "visual_order_stats": dict(visual_order.STATS),
+        "python": platform.python_version(),
+        "matplotlib": matplotlib.__version__,
+        "sys_path": [str(x) for x in sys.path[:5]],
+        "sources": _sources(),
+        "modules": {"charts": _mod_info(sys.modules[__name__]),
+                    "arabic_text": _mod_info(arabic_text),
+                    "visual_order": _mod_info(visual_order)},
+    }
 
 
 def diagnostics() -> dict:
     """حالة الخط والتشكيل، بتتعرض في /health/charts علشان أي عطل يبان من غير لوجات."""
-    return {"build_tag": BUILD_TAG, **FONT_STATUS, "library": _library_check()}
+    pix = pixel_check()
+    try:
+        probe = probe_report()
+    except Exception as e:  # noqa: BLE001
+        probe = {"error": "%s: %s" % (type(e).__name__, e)}
+    return {"build_tag": BUILD_TAG, **FONT_STATUS, "library": _library_check(),
+            "pixels": pix, "pixel_ok": pix["ok"], "probe": probe,
+            "ok_all": bool(FONT_STATUS.get("ok")) and pix["ok"]}
 
 
 def gaussian_filter(H, sigma=1.0):
@@ -142,9 +297,29 @@ def gaussian_filter(H, sigma=1.0):
     return np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, H)
 
 
+AR_STATS = {"calls": 0, "identical_to_shaped": 0, "last": None}
+
+
 def ar(s: str) -> str:
-    """نص جاهز للرسم: تشكيل داخلي (بدون مكتبات) + ترتيب بصري."""
-    return arabic_text.visual(str(s))
+    """نص جاهز للرسم: تشكيل من arabic_text + ترتيب بصري من visual_order.
+
+    الترتيب بينده على visual_order مباشرة، مش على arabic_text.visual: لو نسخة قديمة
+    من arabic_text.py فضلت على السيرفر (اللي حصل فعلًا)، الرسم مايتأثرش بيها.
+    """
+    text = str(s)
+    shaped = arabic_text.shape(text)
+    out = visual_order.to_visual(shaped)
+    AR_STATS["calls"] += 1
+    if out == shaped and len({c for c in shaped if visual_order.is_arabic(c)}) > 1:
+        AR_STATS["identical_to_shaped"] += 1
+        log.error("ar(): الترتيب رجّع النص المنسّق زي ما هو — العربي هيتترسم مقلوب. "
+                  "in=%s shaped=%s", text.encode("unicode_escape"), shaped.encode("unicode_escape"))
+    AR_STATS["last"] = {"input_cp": _cps(text), "shaped_cp": _cps(shaped), "out_cp": _cps(out)}
+    return out
+
+
+def _cps(s: str) -> str:
+    return " ".join("U+%04X" % ord(ch) for ch in s)
 
 
 def probe_png() -> bytes:
