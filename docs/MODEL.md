@@ -132,6 +132,11 @@ Not in the repository, rebuilt on demand:
 | `models/dataset/` | the per-match feature cache |
 | `data_cache/` | raw StatsBomb event JSON |
 
+The model page shows the training row count each model actually used, and when the
+pass or threat model was capped for memory it shows both numbers ("500,000 من
+1,481,813"). `metrics.json` carries `n_train`, `n_train_available` and
+`n_train_capped` so the page cannot display a default zero for a model that trained.
+
 A missing runtime artifact is loud, not silent: the app logs a warning and the
 model page shows the Arabic block as unavailable with the rebuild command instead
 of printing metrics for a model that cannot run. The same rule applies to the four

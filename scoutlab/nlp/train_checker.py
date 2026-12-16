@@ -28,6 +28,9 @@ from . import ar, checker, rules
 MODELS = Path(__file__).resolve().parent.parent.parent / "models"
 SEED = 0
 TAG = re.compile(r"<[^>]+>")
+# a cell or row boundary separates text; joining it silently glues two
+# different cells into one word and invents defects that are not there
+TAG_BLOCK = re.compile(r"</(td|th|tr|li|p|div|h[1-6]|figcaption)>|<br\s*/?>", re.I)
 SENT_SPLIT = re.compile(r"(?<!\d)\.(?!\d)|[؟!\n|]+")
 
 TEAMS = [
@@ -53,7 +56,7 @@ def harvest() -> list[str]:
             doc, _ = report.build_html(sc, None, "")
         except Exception:  # noqa: BLE001
             continue
-        text = htmllib.unescape(TAG.sub("", doc))
+        text = htmllib.unescape(TAG.sub("", TAG_BLOCK.sub("\n", doc)))
         # tags left artefacts behind (" ، "); the generator does not write that, so
         # the corpus must not carry it or every clean sentence looks defective
         text = re.sub(r"\s+([،؛؟!.,:])", r"\1", text)

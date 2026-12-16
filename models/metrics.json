@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-12-16T17:49:26Z",
+  "generated_at": "2026-12-16T18:11:05Z",
   "commit": "751ecf2",
   "seed": 0,
   "python": "3.10.12",
@@ -165,7 +165,7 @@
  },
  "models": {
   "shot_xg": {
-   "n_train": 0,
+   "n_train": 37888,
    "valid": {
     "n": 1853,
     "positives": 247,
@@ -468,6 +468,8 @@
      ]
     }
    },
+   "n_train_available": 37888,
+   "n_train_capped": false,
    "model": "HistGradientBoosting",
    "target": "goal / no goal for a shot"
   },
@@ -761,6 +763,8 @@
      ]
     }
    },
+   "n_train_available": 1481813,
+   "n_train_capped": true,
    "model": "HistGradientBoosting",
    "target": "pass completed (no outcome recorded)"
   },
@@ -1028,11 +1032,13 @@
      ]
     }
    },
+   "n_train_available": 2651330,
+   "n_train_capped": true,
    "model": "HistGradientBoosting",
    "target": "the possession produces a shot within 10 seconds of this action"
   },
   "player_role": {
-   "n_train": 0,
+   "n_train": 33154,
    "valid": {
     "n": 1540,
     "accuracy": 0.7818181818181819,
@@ -1218,6 +1224,8 @@
      ]
     }
    },
+   "n_train_available": 33154,
+   "n_train_capped": false,
    "model": "HistGradientBoosting (multiclass)",
    "target": "position group from a player's per-90 event profile",
    "classes": [

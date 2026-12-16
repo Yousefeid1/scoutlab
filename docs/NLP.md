@@ -50,6 +50,42 @@ word; it catches structural damage and almost nothing else. It is included becau
 it is measured honestly, not because it is impressive. The rule layer is what
 actually earns its place.
 
+## The quality gate
+
+`gate.py` runs the rule layer over every string the report renderer produces, and in
+strict mode a finding stops the build:
+
+```
+فحص العربي وقف التقرير: 1 مخالفة في 353 نص.
+• [numeral_agreement] «8 ثغرة» — العدد 8 بياخد جمع مش مفرد
+  في: 8 ثغرة معروفة: 6 ليها حل من نفس الداتا...
+```
+
+Three modes, set by `SCOUTLAB_ARABIC_GATE`:
+
+| Mode | Behaviour |
+|---|---|
+| `strict` (default) | a finding raises `ArabicQualityError`, the web layer answers 422 with the rule, the span and the sentence |
+| `warn` | the finding is reported in the quality line and the page still renders |
+| `off` | nothing runs |
+
+The gate checks the strings the renderer emitted, not the rendered HTML: parsing
+HTML invents defects at tag boundaries (a closing `</td>` between two cells glued
+"6 ثواني" and "نقاط" into one word and produced a finding that did not exist in the
+copy). Checking source strings removes that whole class of false alarm, which is
+what lets the gate stay strict.
+
+Escape hatch for a genuine false positive: `docs/arabic_allowlist.txt`, one
+`rule|span` per line. The count of allowlisted findings is printed in the quality
+line on the page, so an entry cannot quietly swallow a real defect.
+
+A report that has already been generated is served from the report cache and is not
+re-checked, so an unchanged page never fails a rebuild. The gate runs when a report
+is built.
+
+The quality line at the foot of every report says how many strings were checked and
+how many findings there were, so the gate is visible rather than invisible.
+
 ## What the audit found in the shipped copy
 
 `python -m scoutlab.nlp.audit --team Egypt` over the current report found real
@@ -74,6 +110,20 @@ by reading the file.
 to run. If it is absent the code says so in the log and the app marks the Arabic
 block unavailable rather than showing metrics for a model that cannot run. The
 rule layer needs no artifact at all.
+
+## CI
+
+`.github/workflows/tests.yml` has two jobs. The first runs the unit tests, which
+include the gate tests. The second, `arabic-gate`, builds one real report (Egypt,
+AFCON 2023) through the gate in strict mode and fails the build if the gate
+refuses:
+
+```
+python -m scoutlab.nlp.audit --competition 1267 --season 107 --team Egypt --gate
+```
+
+It needs no network: the analysis cache shipped in `precomputed/` covers that
+sample, so the job takes seconds and cannot flake on a download.
 
 ## Reproduce
 

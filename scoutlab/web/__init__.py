@@ -8,10 +8,12 @@ import threading
 from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, render_template, request, send_from_directory
+from markupsafe import escape as html_escape
 
 from .. import analysis, data, replay, report, video_source
 from ..ml import infer as ml_infer
 from ..nlp import checker as nlp_checker
+from ..nlp import gate as nlp_gate
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 _LOCK = threading.Lock()        # تقرير واحد في المرة علشان الذاكرة على الاستضافة المجانية
@@ -73,9 +75,11 @@ def create_app() -> Flask:
                 base = (d.get("baseline_majority") or {}).get("macro_f1") if key == "player_role" else 0.5
                 if score is None:
                     continue
+                rate = d.get("positive_rate")
                 rows.append({"name": label, "score": round(score, 3),
                              "baseline": round(base if base is not None else 0, 3),
-                             "n": d.get("n"), "rate": round(d.get("positive_rate") or 0, 3)})
+                             "n": d.get("n"),
+                             "rate": round(rate, 3) if rate is not None else None})
             extra = ""
             if key == "shot_xg":
                 sb = (mm.get("test_temporal") or {}).get("statsbomb_xg_reference") or {}
@@ -83,9 +87,19 @@ def create_app() -> Flask:
                     extra = ("للمقارنة: xG بتاع StatsBomb نفسه على نفس الصفوف = "
                              f"{sb['auc']:.3f}. إحنا في نفس المستوى، مش أحسن.")
             if key == "player_role":
-                extra = "بيغلط أكتر بين صانع الألعاب والجناح، وده متوقع من بروفايل الأحداث وحده."
+                extra = ("بيغلط أكتر بين صانع الألعاب والجناح، وده متوقع من بروفايل الأحداث وحده. "
+                         "الأساس هنا هو macro-F1 لموديل بيقول الفئة الأكبر دايمًا، وده أضعف أساس ممكن "
+                         "لأنه بياخد حوالي 1/8 لكل فئة.")
+            used = mm.get("n_train")
+            avail = mm.get("n_train_available")
+            if not used:
+                n_text = "—"
+            elif mm.get("n_train_capped") and avail:
+                n_text = f"{used:,} من {avail:,} (سقف الذاكرة)"
+            else:
+                n_text = f"{used:,}"
             cards.append({"title": title, "target": mm.get("target", ""), "model": mm.get("model", ""),
-                          "n_train": mm.get("n_train"), "unit": unit, "rows": rows,
+                          "n_train_text": n_text, "unit": unit, "rows": rows,
                           "importance": (mm.get("importance") or [])[:8], "extra": extra})
         charts = []
         for name, title in (("calibration_shot_xg.png", "معايرة xG"),
@@ -105,10 +119,12 @@ def create_app() -> Flask:
                         "rules_paren": (rs.get("recall_by_type") or {}).get("paren"),
                         "rules_double": (rs.get("recall_by_type") or {}).get("double_word"),
                         "note": nm.get("limitation", "")})
+        gate_info = {"mode": nlp_gate.mode(), "allowlisted": len(nlp_gate.allowlist())}
         meta = m.get("meta", {})
         stamp = (f"آخر تدريب: {meta.get('generated_at', '')} · sklearn {meta.get('sklearn', '')} · "
                  f"البيانات: {meta.get('data_source', '')} · القاعدة: {meta.get('split_rule', '')}")
-        return render_template("model.html", cards=cards, charts=charts, nlp=nlp, meta=stamp)
+        return render_template("model.html", cards=cards, charts=charts, nlp=nlp, meta=stamp,
+                               gate=gate_info)
 
     @app.get("/api/model")
     def model_json():
@@ -144,7 +160,14 @@ def create_app() -> Flask:
                         sc = analysis.run(c, s, team, [match_id] if match_id else None, before, None)
                     except SystemExit as e:
                         return Response(f"<meta charset=utf-8><body dir=rtl style='font-family:sans-serif;padding:20px'>{e}</body>", 400)
-                    doc, _ = report.build_html(sc, for_team, "")
+                    try:
+                        doc, _ = report.build_html(sc, for_team, "")
+                    except nlp_gate.ArabicQualityError as e:
+                        # البوابة وقفت التقرير: بنعرض المخالفة بالجملة بتاعتها بدل صفحة فاضية
+                        body = ("<meta charset=utf-8><body dir=rtl style='font-family:sans-serif;padding:20px;line-height:1.9'>"
+                                "<h3>التقرير مطلعش: فحص العربي لقى مخالفة</h3><pre style='white-space:pre-wrap'>"
+                                + html_escape(str(e)) + "</pre></body>")
+                        return Response(body, 422, mimetype="text/html")
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(doc, encoding="utf-8")
         return Response(path.read_text(encoding="utf-8"), mimetype="text/html")

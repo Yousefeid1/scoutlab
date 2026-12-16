@@ -44,3 +44,31 @@ jobs:
           MPLBACKEND: Agg
           MPLCONFIGDIR: /tmp/mpl
         run: python -m unittest discover -s tests -t . -v
+
+  arabic-gate:
+    name: arabic gate (a report must build clean)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build one report through the Arabic quality gate
+        # البوابة في وضع strict: لو التقرير فيه مخالفة قاعدة عربي، الأمر ده بيفشل
+        # وبيقفل الـCI، والرسالة بتقول القاعدة والجملة. البناء بيستخدم الداتا
+        # المحسوبة مسبقًا المرفقة مع الريبو، فمش محتاج إنترنت.
+        env:
+          SCOUTLAB_CACHE: /tmp/scoutlab_ci_cache
+          MPLBACKEND: Agg
+          MPLCONFIGDIR: /tmp/mpl
+          SCOUTLAB_ARABIC_GATE: strict
+        run: python -m scoutlab.nlp.audit --competition 1267 --season 107 --team Egypt --gate

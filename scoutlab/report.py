@@ -11,17 +11,27 @@ from collections import Counter
 from pathlib import Path
 
 from . import charts, data, gaps, plan, weakness, winners
+from .nlp.ar import fix_counts as _fix_counts
 from .analysis import Scout, player_phases
 from .findings import CATALOG
 from .metrics import CH3, CH5, DEFINITIONS, merge_details
 
 LOGO = Path(__file__).resolve().parent.parent / "assets" / "statsbomb-logo.png"
+# كل نص بيتعرض على المستخدم بيمر من L، فبنجمعه علشان بوابة الجودة تفحص المصدر بالظبط
+# مش الـHTML (حدود الخلايا والوسوم بتخلق إنذارات غلط)
+_RENDERED: list[str] = []
+
 _LAT = re.compile(r"[+\-\u2212]?[A-Za-z0-9\u00C0-\u024F][A-Za-z0-9\u00C0-\u024F\.\-\+/%'’ ×÷]*[A-Za-z0-9\u00C0-\u024F%]|[+\-\u2212]?[A-Za-z0-9]")
 
 
 def L(s) -> str:
-    """escape + لفّ الأرقام والكلام الإنجليزي في bdi علشان الترتيب يفضل صح جوه نص RTL."""
-    s = str(s)
+    """escape + لفّ الأرقام والكلام الإنجليزي في bdi علشان الترتيب يفضل صح جوه نص RTL.
+
+    قبل الـescape بيتظبط مطابقة العدد للجمع/المفرد (8 ثغرة ← 8 ثغرات) من خريطة
+    الأسماء في scoutlab/nlp/ar.py، وبعد كده بوابة الجودة بتتأكد إن التصحيح مسك كل حاجة.
+    """
+    s = _fix_counts(str(s))
+    _RENDERED.append(s)
     out, pos = [], 0
     for m in _LAT.finditer(s):
         out.append(html.escape(s[pos:m.start()]))
@@ -138,6 +148,12 @@ def _d(date: str) -> str:
     return str(date).replace("-", NBH)
 
 
+def _teams(n: int) -> str:
+    """فريق/فرق حسب العدد: 3-10 جمع، 11+ مفرد."""
+    from .nlp.ar import counted
+    return counted(n, "فريق", "فرق")
+
+
 def formation_block(sc: Scout) -> str:
     """التشكيل المسجّل (Starting XI + Tactical Shift). سطر قصير لكل مباراة: شكل + عدد التغييرات + أول دقيقتين،
     والباقي في سطر تحته، علشان مفيش رقم يتقسم على سطرين ويبان تحت عمود تاني."""
@@ -155,14 +171,17 @@ def formation_block(sc: Scout) -> str:
                 shapes.append(sh["formation"])
         n_ch = len(tl) - 1
         mins = [f"{c['min']:.0f}′" for c in tl[1:]]
+        what = "في الأدوار" if len(shapes) == 1 else "في الشكل"
         if n_ch == 0:
             cell = f"{shapes[0]} طول المباراة"
-        elif n_ch <= 2:
-            kind = "تغيير أدوار" if len(shapes) == 1 else "تغيير شكل"
-            cell = f"{shapes[0]} · {n_ch} {kind} عند {'، '.join(mins)}"
+        elif n_ch == 1:
+            cell = f"{shapes[0]} · تغيير واحد {what} عند {mins[0]}"
+        elif n_ch == 2:
+            cell = f"{shapes[0]} · تغييرين {what} عند {'، '.join(mins)}"
+        elif n_ch <= 10:
+            cell = f"{shapes[0]} · {n_ch} تغييرات {what} (أولها {mins[0]} و{mins[1]})"
         else:
-            kind = "تغيير أدوار" if len(shapes) == 1 else "تغيير شكل"
-            cell = f"{shapes[0]} · {n_ch} {kind} (أولها {mins[0]} و{mins[1]})"
+            cell = f"{shapes[0]} · {n_ch} تغيير {what} (أولها {mins[0]} و{mins[1]})"
             detail.append(f"{_d(m['match_date'])}: التغييرات عند {('، '.join(mins))}.")
         if len(shapes) > 1:
             detail.append(f"{_d(m['match_date'])}: تسلسل الأشكال {(' ← '.join(shapes))}.")
@@ -203,7 +222,7 @@ def winners_block(sc: Scout) -> str:
     like_losers = [r for r in strong
                    if isinstance(r["mine"], (int, float)) and ((r["mine"] < r["losers"]) == (r["diff"] > 0))]
     lines = [
-        f"المقارنة بين أعلى {len(w['top'])} فريق بالنقاط وأوطى {len(w['bottom'])} فريق في البطولة ({w['n_teams']} فريق).",
+        f"المقارنة بين أعلى {len(w['top'])} {_teams(len(w['top']))} بالنقاط وأوطى {len(w['bottom'])} {_teams(len(w['bottom']))} في البطولة ({w['n_teams']} {_teams(w['n_teams'])}).",
         "اللي بيظهر بقوة: " + "، ".join(f"{r['label']} (d {r['effect']:+.2f})" for r in strong[:3]) + ".",
         ("الفريق ده أقرب لنمط اللي خسروا في: " + "، ".join(r["label"] for r in like_losers) + ".") if like_losers
         else "مفيش فرق قوي واضح الفريق ده واقف فيه ناحية اللي خسروا.",
@@ -294,6 +313,7 @@ def build_html(sc: Scout, for_team: str | None = None, generated: str = "") -> t
     by_sec: dict[str, list] = {}
     for f in sc.findings:
         by_sec.setdefault(f["sec"], []).append(f)
+    _RENDERED.clear()
     parts: list[str] = []
 
     # الغلاف
@@ -313,7 +333,7 @@ def build_html(sc: Scout, for_team: str | None = None, generated: str = "") -> t
         f'<li>مبني على {matches_ar(n)} للفريق، ومقارنة بمتوسط {sc.meta["n_teams"]} فريق في البطولة لحد تاريخ القطع '
         f'<bdi>{L(sc.meta["cutoff"])}</bdi>. اتجاهات مش حقائق ثابتة.</li>'
         f'<li>{len(gaps.MEASURED)} أرقام مقيسة من أحداث مسجّلة، و{len(gaps.INFERRED)} حاجات مستنتجة (القايمة كاملة في «المقيس مقابل المستنتج»).</li>'
-        f'<li>{len(gaps.GAPS)} ثغرة معروفة: {closed} ليها حل من نفس الداتا وهيتقاس قبل وبعد، '
+        f'<li>{len(gaps.GAPS)} ثغرات معروفة: {closed} ليها حل من نفس الداتا وهيتقاس قبل وبعد، '
         f'{len(gaps.GAPS) - closed} مالهاش حل غير ببيانات مش موجودة (تتبع/كاميرات). التفاصيل في قسم «الثغرات وحلولها».</li>'
         f'<li>مفيش بيانات لاعبين بدون كرة، ومفيش مواقع لاعبين لحظة الكرات الثابتة، فالحكم على المراقبة استنتاج.</li>'
         f'</ul></div>')
@@ -498,7 +518,16 @@ def build_html(sc: Scout, for_team: str | None = None, generated: str = "") -> t
     body = "\n".join(parts)
     body = _wrap_tables(body)
     doc = f'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{L(title)}</title><style>{CSS}</style></head><body>{body}</body></html>'
-    return doc, {"evidence_order": R.order}
+    # بوابة الجودة العربية: في الوضع strict التقرير مابيطلعش لو فيه مخالفة قاعدة،
+    # والرسالة بتقول القاعدة والجملة علشان اللي كتب النص يصلحها في ثانية.
+    from .nlp import gate
+    res = gate.enforce_strings(_RENDERED)
+    if res["mode"] != "off":
+        doc = doc.replace("</body>", f"<div class='foot'>{L(gate.line(res))}</div></body>")
+    return doc, {"evidence_order": R.order, "arabic": {"sentences": res["sentences"],
+                                                      "findings": len(res["findings"]),
+                                                      "suppressed": res["suppressed"],
+                                                      "mode": res["mode"]}}
 
 
 def to_pdf(html_path: Path, pdf_path: Path) -> None:

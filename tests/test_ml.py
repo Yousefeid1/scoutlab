@@ -57,6 +57,50 @@ class TestSplits(unittest.TestCase):
                 seen[cs] = name
 
 
+class TestGate(unittest.TestCase):
+    def test_gate_blocks_a_real_defect(self):
+        from scoutlab.nlp import gate
+        res = gate.check_strings(["8 ثغرة معروفة في الداتا"])
+        self.assertEqual([f["span"] for f in res["findings"]], ["8 ثغرة"])
+
+    def test_gate_passes_correct_arabic(self):
+        from scoutlab.nlp import gate
+        self.assertEqual(gate.check_strings(["8 ثغرات معروفة", "18 تغيير في الأدوار"])["findings"], [])
+
+    def test_gate_allowlist_suppresses_a_false_positive(self):
+        from scoutlab.nlp import gate
+        orig = gate.allowlist
+        try:
+            gate.allowlist = lambda: {("numeral_agreement", "8 ثغرة")}
+            res = gate.check_strings(["8 ثغرة معروفة"])
+            self.assertEqual(res["findings"], [])
+            self.assertEqual(res["suppressed"], 1)
+        finally:
+            gate.allowlist = orig
+
+    def test_gate_modes(self):
+        import os
+        from scoutlab.nlp import gate
+        os.environ["SCOUTLAB_ARABIC_GATE"] = "warn"
+        try:
+            self.assertEqual(gate.mode(), "warn")
+            res = gate.enforce_strings(["8 ثغرة معروفة"])  # warn: returns instead of raising
+            self.assertEqual(len(res["findings"]), 1)
+        finally:
+            os.environ["SCOUTLAB_ARABIC_GATE"] = "strict"
+        with self.assertRaises(gate.ArabicQualityError):
+            gate.enforce_strings(["8 ثغرة معروفة"])
+
+
+class TestCounts(unittest.TestCase):
+    def test_fix_counts_rewrites_only_the_map(self):
+        self.assertEqual(ar.fix_counts("8 ثغرة"), "8 ثغرات")
+        self.assertEqual(ar.fix_counts("10 تسديدة"), "10 تسديدات")
+        self.assertEqual(ar.fix_counts("24 فريق"), "24 فريق")
+        self.assertEqual(ar.fix_counts("12 ركنية"), "12 ركنية")
+        self.assertEqual(ar.fix_counts("3 تغيير"), "3 تغيير")  # not in the map: left alone
+
+
 class TestArabic(unittest.TestCase):
     def test_normalize_is_idempotent(self):
         s = "الأهلي ٤-٠ إن شاء الله"

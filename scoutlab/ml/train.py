@@ -285,6 +285,19 @@ def main(argv=None) -> int:
 
     for key, spec in specs.items():
         report[key]["features"] = F.feature_names(spec)
+
+    # عدد صفوف التدريب: بيتحسب من جداول التقسيم نفسها، مش من قيمة محفوظة في bundle،
+    # علشان الصفحة ماتعرضش صفر لموديل اتدرب فعلاً.
+    rows = (info.get("train") or {}).get("rows") or {}
+    table_of_row = {"shot_xg": "shot", "pass_completion": "pass",
+                    "possession_threat": "action", "player_role": "profile"}
+    caps = {"pass_completion": PASS_CAP, "possession_threat": ACTION_CAP}
+    for key, table in table_of_row.items():
+        available = int(rows.get(table, 0))
+        used = min(available, caps[key]) if key in caps else available
+        report[key]["n_train"] = used
+        report[key]["n_train_available"] = available
+        report[key]["n_train_capped"] = bool(key in caps and available > used)
     report["shot_xg"]["model"] = "HistGradientBoosting"
     report["shot_xg"]["target"] = "goal / no goal for a shot"
     report["pass_completion"]["model"] = "HistGradientBoosting"

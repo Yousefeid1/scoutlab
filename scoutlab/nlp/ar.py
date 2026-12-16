@@ -95,6 +95,43 @@ ARABIC_NUMBERS = {
 }
 
 
+# Nouns this generator prints next to a number, with the plural Arabic wants for 3-10.
+# Curated on purpose: only pairs where the plural is unambiguous.
+COUNT_MAP = {
+    "تسديدة": "تسديدات", "فريق": "فرق", "هدف": "أهداف", "ركنية": "ركنيات",
+    "ثغرة": "ثغرات", "تمريرة": "تمريرات", "مباراة": "مباريات", "دقيقة": "دقائق",
+    "كرة": "كرات", "فرصة": "فرص", "خطأ": "أخطاء", "لمسة": "لمسات",
+    "لاعب": "لاعبين", "جهة": "جهات", "منطقة": "مناطق", "قناة": "قنوات",
+}
+COUNT_REV = {v: k for k, v in COUNT_MAP.items()}
+
+# a number glued to a preceding Arabic letter ("و10") still counts as a number
+_COUNT_RE = re.compile(r"(?<![\d.])(\d{1,3})\s+([\u0621-\u063A\u0641-\u064A]+)")
+
+
+def counted(n: int, singular: str, plural: str) -> str:
+    """The noun form to print after n.  3-10 takes a plural, 11+ a singular."""
+    return plural if 3 <= n <= 10 else singular
+
+
+def fix_counts(text: str) -> str:
+    """Correct numeral agreement in generated text using the curated map.
+
+    This is the renderer's last step before the quality gate checks the result, so
+    a template that interpolates a raw number cannot ship the wrong noun form.
+    Nouns outside the map are left untouched and the gate reports them instead.
+    """
+    def repl(m):
+        n = int(m.group(1))
+        word = m.group(2)
+        if 3 <= n <= 10 and word in COUNT_MAP:
+            return f"{m.group(1)} {COUNT_MAP[word]}"
+        if n >= 11 and word in COUNT_REV:
+            return f"{m.group(1)} {COUNT_REV[word]}"
+        return m.group(0)
+    return _COUNT_RE.sub(repl, text)
+
+
 def numeral_rule(n: int) -> str:
     """Which noun form Arabic wants after a numeral.
 
