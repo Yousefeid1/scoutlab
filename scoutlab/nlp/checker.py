@@ -20,6 +20,17 @@ from sklearn.pipeline import FeatureUnion, make_pipeline
 MODELS = Path(__file__).resolve().parent.parent.parent / "models"
 _CACHE: dict = {}
 _METRICS: dict | None = None
+_WARNED = False
+ARTIFACT = "nlp_checker.joblib"
+
+
+def path() -> Path:
+    """Where the fitted detector has to be for the learned half to run at all."""
+    return MODELS / ARTIFACT
+
+
+def available() -> bool:
+    return path().exists()
 
 
 def build() -> object:
@@ -34,13 +45,51 @@ def build() -> object:
 
 
 def load():
+    """The fitted detector, or None when it is not on disk.
+
+    Missing is loud on purpose.  A silent None would leave the app showing the
+    measured precision/recall of a model that never runs, which is the one kind of
+    dishonesty this project cannot ship.
+    """
+    global _WARNED
     if "model" in _CACHE:
         return _CACHE["model"]
-    p = MODELS / "nlp_checker.joblib"
+    p = path()
     if not p.exists():
+        if not _WARNED:
+            _WARNED = True
+            print(f"[nlp] WARNING: {p} is missing - the learned Arabic checker is NOT running. "
+                  f"Rebuild it with: python -m scoutlab.nlp.train_checker", flush=True)
         return None
-    _CACHE["model"] = joblib.load(p)
+    try:
+        _CACHE["model"] = joblib.load(p)
+    except Exception as exc:  # noqa: BLE001
+        if not _WARNED:
+            _WARNED = True
+            print(f"[nlp] WARNING: {p} could not be loaded ({exc}) - the learned checker is NOT running.",
+                  flush=True)
+        return None
     return _CACHE["model"]
+
+
+def status() -> dict:
+    """What the app is allowed to claim about the learned half.
+
+    Metrics are only reported when the artifact that produces them is present;
+    otherwise the block is marked unavailable with the reason and the fix.
+    """
+    ok = load() is not None
+    m = metrics() if ok else {}
+    return {
+        "available": ok,
+        "artifact": ARTIFACT,
+        "artifact_present": path().exists(),
+        "reason": None if ok else (
+            f"{ARTIFACT} is not in this checkout, so the learned Arabic checker is not "
+            f"running. Rebuild it with: python -m scoutlab.nlp.train_checker"),
+        "threshold": m.get("threshold"),
+        "metrics": m,
+    }
 
 
 def metrics() -> dict:

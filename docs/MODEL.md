@@ -109,6 +109,35 @@ structural: the features are event profiles, not positions.
 - The role classifier is the weakest of the four. Do not present it as a scouting
   recommendation on its own.
 
+## Artifacts: what ships, what is rebuilt
+
+In the repository (`models/`):
+
+| File | Size | Needed at runtime |
+|---|---|---|
+| `shot_xg.joblib` | 180 KB | yes, report section 9 |
+| `pass_completion.joblib` | 648 KB | yes, report section 9 |
+| `possession_threat.joblib` | 392 KB | yes, report section 9 |
+| `player_role.joblib` | 1.5 MB | yes, report section 9 |
+| `nlp_checker.joblib` | 332 KB | yes, the learned Arabic checker |
+| `metrics.json`, `nlp_metrics.json` | 27 KB / 2 KB | yes, the model page |
+| `calibration_*.png` | 93 KB | yes, the model page |
+
+Not in the repository, rebuilt on demand:
+
+| Path | Why it is not committed |
+|---|---|
+| `models/*_bundle.joblib` | the fitted estimator plus its baseline models and training-player list, used by `python -m scoutlab.ml.train --reuse` to re-evaluate without refitting. Rebuild-only; nothing at runtime reads it. |
+| `models/splits/` | consolidated memory-mapped feature tables per split, hundreds of megabytes |
+| `models/dataset/` | the per-match feature cache |
+| `data_cache/` | raw StatsBomb event JSON |
+
+A missing runtime artifact is loud, not silent: the app logs a warning and the
+model page shows the Arabic block as unavailable with the rebuild command instead
+of printing metrics for a model that cannot run. The same rule applies to the four
+ML models: without them the report falls back to the deterministic engine and says
+so.
+
 ## Reproduce
 
 ```

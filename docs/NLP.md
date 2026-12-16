@@ -68,6 +68,13 @@ by reading the file.
 - Rule findings on table rows and date strings are noise. The audit reports the
   rule name with each finding so noise is visible.
 
+## Artifacts
+
+`models/nlp_checker.joblib` (332 KB) must be in the checkout for the learned half
+to run. If it is absent the code says so in the log and the app marks the Arabic
+block unavailable rather than showing metrics for a model that cannot run. The
+rule layer needs no artifact at all.
+
 ## Reproduce
 
 ```

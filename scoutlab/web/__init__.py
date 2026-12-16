@@ -94,16 +94,17 @@ def create_app() -> Flask:
             if p.exists():
                 charts.append({"title": title,
                                "data": base64.b64encode(p.read_bytes()).decode()})
-        nm = nlp_checker.metrics()
-        nlp = None
-        if nm:
+        st = nlp_checker.status()
+        nlp = {"available": st["available"], "reason": st["reason"]}
+        if st["available"]:
+            nm = st["metrics"]
             t = nm.get("test", {})
             rs = nm.get("rules_same_rows", {})
-            nlp = {"precision": t.get("precision_defective"), "recall": t.get("recall_defective"),
-                   "f1": t.get("f1_defective"), "fpr": t.get("false_positive_rate"),
-                   "rules_paren": (rs.get("recall_by_type") or {}).get("paren"),
-                   "rules_double": (rs.get("recall_by_type") or {}).get("double_word"),
-                   "note": nm.get("limitation", "")}
+            nlp.update({"precision": t.get("precision_defective"), "recall": t.get("recall_defective"),
+                        "f1": t.get("f1_defective"), "fpr": t.get("false_positive_rate"),
+                        "rules_paren": (rs.get("recall_by_type") or {}).get("paren"),
+                        "rules_double": (rs.get("recall_by_type") or {}).get("double_word"),
+                        "note": nm.get("limitation", "")})
         meta = m.get("meta", {})
         stamp = (f"آخر تدريب: {meta.get('generated_at', '')} · sklearn {meta.get('sklearn', '')} · "
                  f"البيانات: {meta.get('data_source', '')} · القاعدة: {meta.get('split_rule', '')}")
@@ -111,7 +112,14 @@ def create_app() -> Flask:
 
     @app.get("/api/model")
     def model_json():
-        return jsonify(ml_infer.metrics())
+        """Same content as /model.  The NLP block reports availability first, so a
+        consumer cannot read metrics for a model that is not in the checkout."""
+        payload = dict(ml_infer.metrics())
+        st = nlp_checker.status()
+        payload["nlp"] = {"available": st["available"], "artifact": st["artifact"],
+                          "reason": st["reason"],
+                          "metrics": st["metrics"] if st["available"] else None}
+        return jsonify(payload)
 
     @app.get("/report")
     def report_form():
